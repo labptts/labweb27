@@ -1,0 +1,40 @@
+:root {
+  /* layout: one full-window "device" filled by a 3D stage with a thin HTML layer over it
+     (site header, picked project on touch, project sheet). Monochrome; the caterpillar is the only colour. */
+  --paper: #ffffff; --ink: #111111; --muted: #6f6f6a; --line: #e6e6e2; --tile: #efefec;
+  --font: "Inter Tight Variable", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font: 400 14px/1.4 var(--font); -webkit-font-smoothing: antialiased; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.wrap { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; }
+.device { position: relative; width: 100%; height: 100%; background: var(--paper); overflow: hidden; container-type: inline-size; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+.ui { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 0 40px 28px; }
+.ui a, .ui button { pointer-events: auto; }
+.top { height: 64px; display: flex; justify-content: space-between; align-items: center; }
+.logo { font-weight: 600; font-size: 16px; }
+.top nav { display: flex; gap: 28px; }
+.pick { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--ink); color: #fff; border-radius: 18px; padding: 10px 10px 10px 18px; }
+.pick[hidden] { display: none; }
+.pick .pn { font-size: 20px; font-weight: 500; letter-spacing: -0.01em; } .pick .pk { color: #b9b9b4; font-size: 13px; }
+.pick button { min-height: 48px; padding: 0 22px; border-radius: 12px; border: 0; background: #fff; color: var(--ink); font-weight: 500; }
+.hint[hidden] { display: none !important; }
+.hint { display: inline-block; color: var(--ink); align-self: flex-start; background: #ffffffe6; border-radius: 999px; padding: 6px 12px; margin-left: -12px; }
+.sheet { position: absolute; inset: 0; background: var(--paper); z-index: 5; padding: 24px 40px 32px; display: none; flex-direction: column; gap: 20px; overflow: auto; }
+.sheet.open { display: flex; }
+.sheet .film { flex: 1; min-height: 200px; background: var(--tile); color: #8a8a85; display: flex; align-items: center; justify-content: center; }
+.sheet .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.sheet h2 { margin: 0; font-size: 40px; letter-spacing: -0.025em; font-weight: 500; }
+.sheet p { margin: 0; color: var(--muted); }
+@container (max-width: 700px) {
+  .ui { padding: 0 20px 20px; }
+  .top nav { gap: 18px; }
+  .sheet { padding: 20px; }
+  .sheet h2 { font-size: 28px; }
+}

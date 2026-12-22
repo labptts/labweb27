@@ -1,0 +1,22 @@
+# LAB site
+
+Home page of the LAB studio: a curved wall of projects in a 3D location, with the caterpillar crawling along as the wall is scrolled sideways.
+
+```
+npm install
+npm run dev      # local site with live reload
+npm run build    # production build in dist/
+npm run preview  # serve dist/ locally
+```
+
+- `index.html`, `src/styles.css`: page shell.
+- `src/projects.js`: the list of projects on the wall.
+- `src/main.js`: layout, scroll, camera, input, draw loop. With `#shot` in the URL the loop is off and `window.lab.frame(now, dt)` draws one frame, for screenshots.
+- `src/scene/caterpillar.js`: body, fur, face and crawl cycle of the mascot.
+- `src/scene/scenery.js`: the location in four planes (meadow and pool; hills with trees; village; mountains and waterfall), modelled in code.
+- `src/scene/lens.js`: depth of field; blur sizes are set in `main.js`.
+- `src/scene/tricks.js`: click animations, one entry per trick; clicks cycle through them.
+
+Three.js is pinned to 0.128.0: later versions change colour and light handling, and with them the approved look.
+
+`.github/workflows/pages.yml` builds every pull request and publishes `main` to GitHub Pages as the test address. The page is marked `noindex` until launch.
