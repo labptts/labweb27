@@ -58,13 +58,17 @@ function paint(g, fn) {
 }
 
 /* ---------------------------------------------------------------- grass fur for any mesh: strands live in 3D cells of the rest position */
-export const FOG = [20, 88];                                          // everything behind the project wall fades towards white
-const shared = { sunMap: { value: null }, sunMat: { value: new THREE.Matrix4() }, sunOn: { value: 0 }, hard: { value: 0 }, fogR: { value: new THREE.Vector2(FOG[0], FOG[1]) }, time: { value: 0 }, catPos: { value: new THREE.Vector4(0, 0, 0, 1) }, wave: { value: new THREE.Vector4(0, 0, 0, 0) }, lightDir: { value: LIGHT_DIR } };
+export const FOG = [20, 88];                                          // everything behind the project wall fades into the fog colour
+const shared = { sunMap: { value: null }, sunMat: { value: new THREE.Matrix4() }, sunOn: { value: 0 }, hard: { value: 0 }, fogR: { value: new THREE.Vector2(FOG[0], FOG[1]) }, time: { value: 0 }, catPos: { value: new THREE.Vector4(0, 0, 0, 1) }, wave: { value: new THREE.Vector4(0, 0, 0, 0) }, lightDir: { value: LIGHT_DIR },
+  /* set by light.js */
+  fogCol: { value: new THREE.Vector3(1, 1, 1) }, lit: { value: new THREE.Vector3(1, 1, 1) }, shade: { value: new THREE.Vector3(1, 1, 1) }, form: { value: 0 }, soft: { value: 1 }, water: { value: new THREE.Vector3(1, 1, 1) }, tone: { value: new THREE.Vector3(1, 1, 1) }, flies: { value: 0 }, px: { value: 400 },
+  poolGlow: { value: 0 }, poolPos: { value: new THREE.Vector3() } };
 const SUN_GLSL = `#include <packing>
-  uniform sampler2D sunMap; uniform mat4 sunMat; uniform float sunOn;
+  uniform sampler2D sunMap; uniform mat4 sunMat; uniform float sunOn, soft, poolGlow; uniform vec3 fogCol, lit, shade, poolPos;
+  vec3 pool(vec3 w) { vec3 d = w - poolPos; return vec3(0.16, 0.42, 0.95) * poolGlow * exp(-dot(d, d) * 0.13); }      // the lit pool colours the grass around it
   float sunlit(vec3 w, vec2 jit, float bias) {                  // one jittered tap of the sun's shadow map; strands turn the jitter into a soft edge
     vec4 s = sunMat * vec4(w, 1.0); s.xyz /= s.w; if (sunOn < 0.5 || s.x < 0.01 || s.x > 0.99 || s.y < 0.01 || s.y > 0.99 || s.z > 1.0) return 1.0;
-    return step(s.z - bias, unpackRGBAToDepth(texture2D(sunMap, s.xy + jit * 0.0045))); }
+    return step(s.z - bias, unpackRGBAToDepth(texture2D(sunMap, s.xy + jit * 0.0045 * soft))); }
 `;
 const FUR_VS = `
   attribute float shell; attribute vec2 fx;
@@ -81,7 +85,7 @@ const FUR_VS = `
     gl_Position = projectionMatrix * mv;
   }`;
 const FUR_FS = SUN_GLSL + `
-  uniform float density, patchy, hard; uniform vec2 fogR; uniform vec3 lightDir, rootCol, tipCol; uniform vec4 catPos;
+  uniform float density, patchy, hard, form, haze; uniform vec2 fogR; uniform vec3 lightDir, rootCol, tipCol; uniform vec4 catPos;
   varying vec3 vP, vN, vView, vW; varying float vShell, vDepth; varying vec2 vFx;
   float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -103,13 +107,13 @@ const FUR_FS = SUN_GLSL + `
     float big = vnoise(vW.xz * 0.55 + vW.y * 0.4); vec3 dry = vec3(dot(col, vec3(0.42, 0.55, 0.10))) * vec3(1.22, 1.08, 0.52);
     col = mix(col, dry, clamp((b - 0.62) * 1.1 + (big - 0.5) * 0.55, 0.0, 0.62)); col *= 0.90 + 0.22 * big;
     vec3 tdir = normalize(n + (vec3(c, a, b) - 0.5) * 0.9), hv = normalize(l + vView); float th = dot(tdir, hv); col += vec3(0.95, 1.0, 0.72) * pow(max(1.0 - th * th, 0.0), 26.0) * 0.16 * h * wrap;
-    col *= mix(vec3(0.50, 0.56, 0.66), vec3(1.05, 1.03, 0.98), sunlit(vW, vec2(a, c) - 0.5, 0.007));
+    vec3 own = col; col *= mix(shade, lit, sunlit(vW, vec2(a, c) - 0.5, 0.003) * mix(1.0, smoothstep(0.30, 0.78, wrap), form)); col += own * pool(vW) * 1.5;
     float d = length((vW.xz - catPos.xz)) / catPos.w; col *= 1.0 - 0.45 * patchy * (1.0 - smoothstep(0.35, 1.25, d));   // contact shadow
-    gl_FragColor = vec4(mix(col, vec3(1.0), smoothstep(fogR.x, fogR.y, vDepth)), alpha);
+    gl_FragColor = vec4(mix(col, fogCol, smoothstep(fogR.x, fogR.y, vDepth) * haze), alpha);
   }`;
 function furMaterial(o) {
   return new THREE.ShaderMaterial({ vertexShader: FUR_VS, fragmentShader: FUR_FS, side: o.side || THREE.FrontSide, alphaToCoverage: true, extensions: { derivatives: true }, uniforms: Object.assign({
-    furLen: { value: o.len }, density: { value: o.density }, patchy: { value: o.patchy || 0 },
+    furLen: { value: o.len }, density: { value: o.density }, patchy: { value: o.patchy || 0 }, haze: { value: o.haze || 1 },
     rootCol: { value: new THREE.Color(...o.root) }, tipCol: { value: new THREE.Color(...o.tip) } }, shared) });
 }
 function shells(g, mat, count) {
@@ -229,19 +233,19 @@ export function makeScenery(lite) {
   const field = (H, snow) => { const g = fieldGeo(H, snow); return () => group(mesh(g, cliffMat), shells(g, islandFur, FSH)); };
   const ISLAND = field(islandH), SNOW = field(snowH, 5.4), CLIFF = field(fallsH);
   const fallMat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: shared, vertexShader: "varying vec2 q; varying float d; void main(){ q = uv; vec4 m = modelViewMatrix * vec4(position, 1.0); d = -m.z; gl_Position = projectionMatrix * m; }",
-    fragmentShader: `uniform float time; uniform vec2 fogR; varying vec2 q; varying float d;
+    fragmentShader: `uniform float time; uniform vec2 fogR; uniform vec3 fogCol, tone; varying vec2 q; varying float d;
       float h(float x) { return fract(sin(x * 91.7) * 4375.3); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = i.x + i.y * 57.0; return mix(mix(h(a), h(a + 1.0), f.x), mix(h(a + 57.0), h(a + 58.0), f.x), f.y); }
       void main(){ float s = n(vec2(q.x * 11.0, q.y * 3.0 - time * 2.4)) * 0.6 + n(vec2(q.x * 23.0, q.y * 6.0 - time * 3.6)) * 0.4, e = min(q.x, 1.0 - q.x);
         if (e < 0.05 + 0.07 * n(vec2(q.y * 9.0 - time * 2.0, 3.0))) discard;
         vec3 c = mix(vec3(0.42, 0.68, 0.80), vec3(0.95, 0.98, 1.0), smoothstep(0.36, 0.68, s) * 0.90 + smoothstep(0.80, 1.0, q.y) * 0.6);
-        gl_FragColor = vec4(mix(c, vec3(1.0), smoothstep(fogR.x, fogR.y, d)), 1.0); }` });
+        gl_FragColor = vec4(mix(c * tone, fogCol, smoothstep(fogR.x, fogR.y, d)), 1.0); }` });
   const foamMat = std({ color: 0xffffff, roughness: 0.3, envMapIntensity: 0.3 });
   function FALLS() {
     const o = CLIFF(), path = new THREE.CatmullRomCurve3([[0.2, 5.0, -2.6], [0.2, 4.98, -0.6], [0.2, 4.85, 0.35], [0.2, 4.1, 0.95], [0.2, 2.4, 1.25], [0.2, 0.1, 1.4]].map(v => new THREE.Vector3(...v))), P = [], U = [], I = [], n = 40;
     for (let i = 0; i <= n; i++) { const c = path.getPoint(i / n), w = lerp(0.85, 1.15, i / n); for (let j = 0; j <= 6; j++) { const u = j / 6; P.push(c.x + (u * 2 - 1) * w, c.y, c.z + 0.12 * Math.sin(Math.PI * u)); U.push(u, i / n); } }
     for (let i = 0; i < n; i++) for (let j = 0; j < 6; j++) { const a = i * 7 + j; I.push(a, a + 7, a + 1, a + 1, a + 7, a + 8); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); o.add(new THREE.Mesh(g, fallMat));
-    const pond = new THREE.Mesh(new THREE.CircleGeometry(1, 40), waterMat); pond.scale.set(2.35, 1.4, 1); pond.rotation.x = -Math.PI / 2; pond.position.set(0.2, 0.17, 2.5); o.add(pond);
+    const pond = new THREE.Mesh(new THREE.CircleGeometry(1, 40), waterMat(false)); pond.scale.set(2.35, 1.4, 1); pond.rotation.x = -Math.PI / 2; pond.position.set(0.2, 0.17, 2.5); o.add(pond);
     const foam = []; for (let i = 0; i < 9; i++) { const f = mesh(new THREE.SphereGeometry(0.24 + 0.12 * hash3(i, 1, 2), 14, 10), foamMat, 0.2 + (i - 4) * 0.29, 0.2, 1.55 + 0.25 * hash3(i, 5, 1)); f.castShadow = false; foam.push(f); o.add(f); }
     o.userData.tick = t => foam.forEach((f, i) => { const k = 1 + 0.28 * Math.sin(t * 3.2 + i * 2.1); f.scale.set(k, k * 0.8, k); });
     return o;
@@ -257,14 +261,14 @@ export function makeScenery(lite) {
   const plastic = c => std({ color: c, roughness: 0.28, clearcoat: 0.5, clearcoatRoughness: 0.15, envMapIntensity: 0.55 }, true);
   const mPool = plastic(0x1f9fdc), mPink = plastic(0xef4a8c), mInk = plastic(0x15151a), mChair = plastic(0x35b83a), mChair2 = plastic(0x1c8a40), chrome = std({ color: 0xd8dde2, roughness: 0.15, metalness: 0.9 }), white = plastic(0xffffff), beak = plastic(0xf4b48c);
   const rr = (w, h, r, C) => { const s = new (C || THREE.Shape)(); s.moveTo(-w + r, -h); s.lineTo(w - r, -h); s.absarc(w - r, -h + r, r, -Math.PI / 2, 0); s.lineTo(w, h - r); s.absarc(w - r, h - r, r, 0, Math.PI / 2); s.lineTo(-w + r, h); s.absarc(-w + r, h - r, r, Math.PI / 2, Math.PI); s.lineTo(-w, -h + r); s.absarc(-w + r, -h + r, r, Math.PI, Math.PI * 1.5); return s; };
-  const waterMat = new THREE.ShaderMaterial({ uniforms: shared, vertexShader: "varying vec2 q; void main(){ q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `uniform float time; varying vec2 q;
+  const waterMat = pondLit => new THREE.ShaderMaterial({ uniforms: Object.assign({}, shared, pondLit ? {} : { water: shared.tone }), vertexShader: "varying vec2 q; void main(){ q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform float time; uniform vec3 water; varying vec2 q;
       void main(){ vec2 p = q * 3.2; float t = time * 0.7, c = 0.0; for (int i = 0; i < 4; i++) { p += vec2(sin(p.y * 1.3 + t), cos(p.x * 1.2 - t * 0.8)) * 0.55; c += abs(sin(p.x) * cos(p.y)); }
-        c = pow(1.0 - abs(c * 0.5 - 0.95), 5.0); vec3 a = mix(vec3(0.05, 0.56, 0.86), vec3(0.26, 0.78, 0.96), smoothstep(-1.2, 1.2, q.y)); gl_FragColor = vec4(mix(a, vec3(0.80, 0.96, 1.0), clamp(c, 0.0, 1.0) * 0.55), 1.0); }` });
+        c = pow(1.0 - abs(c * 0.5 - 0.95), 5.0); vec3 a = mix(vec3(0.05, 0.56, 0.86), vec3(0.26, 0.78, 0.96), smoothstep(-1.2, 1.2, q.y)); gl_FragColor = vec4(mix(a, vec3(0.80, 0.96, 1.0), clamp(c, 0.0, 1.0) * 0.55) * water, 1.0); }` });
   function POOL() {
     const s = rr(2.1, 1.15, 0.7); s.holes.push(rr(1.85, 0.9, 0.5, THREE.Path));
     const rim = mesh(new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.07, bevelSegments: 4, curveSegments: 14 }), mPool); rim.rotation.x = -Math.PI / 2;
-    const water = new THREE.Mesh(new THREE.ShapeGeometry(rr(1.9, 0.95, 0.52), 14), waterMat); water.rotation.x = -Math.PI / 2; water.position.y = 0.40;
+    const water = new THREE.Mesh(new THREE.ShapeGeometry(rr(1.9, 0.95, 0.52), 14), waterMat(true)); water.rotation.x = -Math.PI / 2; water.position.y = 0.40;
     const fl = group(mesh(new THREE.TorusGeometry(0.36, 0.15, 16, 36), mPink), tube([[-0.36, 0, 0.05], [-0.50, 0, 0.35], [-0.38, 0, 0.62], [-0.44, 0, 0.88], [-0.62, 0, 0.90]], 0.085, mPink), mesh(new THREE.SphereGeometry(0.135, 20, 14), mPink, -0.60, 0, 0.90), mesh(new THREE.ConeGeometry(0.16, 0.34, 12), mPink, 0.52, 0, 0.12));
     fl.children[3].rotation.z = -Math.PI / 2 + 0.5;
     const bk = mesh(new THREE.ConeGeometry(0.075, 0.2, 14), beak, -0.76, 0, 0.84), tip = mesh(new THREE.SphereGeometry(0.052, 12, 10), mInk, -0.83, 0, 0.77); bk.rotation.z = Math.PI / 2 + 0.2; bk.rotation.y = -0.5; fl.add(bk, tip);
@@ -309,6 +313,7 @@ export function makeScenery(lite) {
     [-1, 1].forEach(q => { const m = mesh(box(1.52, 0.10, d + 0.42, 0.03), roofBase[c]), t = tiles(c, 1.55, d + 0.42, q); m.rotation.z = t.rotation.z = -q * Math.PI / 4; m.position.set(q * 0.54, h + 0.40, 0); t.position.set(q * 0.615, h + 0.475, 0); o.add(m, t); });
     const ridge = tiles(c, d + 0.42, 0.20, 1); ridge.rotation.y = Math.PI / 2; ridge.position.set(0, h + 1.02, 0); ridge.scale.set(1, 1.3, 1.3); o.add(ridge, mesh(box(w + 0.16, 0.24, d + 0.16, 0.03), stone));
     o.add(mesh(box(0.54, 0.90, 0.07, 0.02), frame, -0.32, 0, d / 2 + 0.06), mesh(box(0.42, 0.82, 0.08, 0.02), wood, -0.32, 0, d / 2 + 0.09), mesh(new THREE.SphereGeometry(0.025, 10, 8), chrome, -0.18, 0.40, d / 2 + 0.15), mesh(box(0.62, 0.09, 0.30, 0.02), stone, -0.32, 0, d / 2 + 0.22), mesh(box(0.28, 0.78, 0.28, 0.02), stone, 0.5, h + 0.35, -0.3), mesh(box(0.36, 0.08, 0.36, 0.02), stone, 0.5, h + 1.10, -0.3), win(0.36, 0.52, d / 2 + 0.05, 0), mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 24).rotateX(Math.PI / 2), glass, 0, h + 0.25, d / 2 + 0.06));
+    o.add(halo(0.1, 0.65, d / 2 + 0.55, 2.7));
     if (tall) [-0.36, 0.36].forEach(x => o.add(win(x, 1.24, d / 2 + 0.05, 0)));
     [-0.3, 0.35].forEach(z => o.add(win(w / 2 + 0.05, 0.55, z, Math.PI / 2), win(-w / 2 - 0.05, 0.55, z, -Math.PI / 2)));
     return o;
@@ -317,6 +322,7 @@ export function makeScenery(lite) {
     const o = group(mesh(new THREE.CylinderGeometry(0.52, 0.88, 2.9, 28), wall, 0, 1.45, 0), mesh(new THREE.CylinderGeometry(0.87, 0.94, 0.4, 28), stone, 0, 0.2, 0), mesh(new THREE.CylinderGeometry(0.70, 0.66, 0.10, 28), wood, 0, 2.82, 0), mesh(new THREE.SphereGeometry(0.66, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2), roofBase[0], 0, 2.86, 0), mesh(box(0.46, 0.85, 0.12, 0.03), wood, 0, 0, 0.86), mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 24).rotateX(Math.PI / 2), glass, 0, 1.75, 0.72));
     const hub = group(mesh(new THREE.SphereGeometry(0.17, 18, 12), wood)); hub.position.set(0, 2.95, 0.85);
     for (let i = 0; i < 4; i++) { const b = group(mesh(box(0.09, 1.75, 0.08, 0.02), wood), mesh(box(0.46, 1.25, 0.04, 0.01), sail, 0.20, 0.45, 0)); b.rotation.z = i * Math.PI / 2 + 0.4; hub.add(b); }
+    o.add(halo(0, 1.75, 1.1, 1.6));
     const ax = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.5, 10).rotateX(Math.PI / 2), wood, 0, 2.95, 0.6); o.add(hub, ax); o.userData.tick = t => { hub.rotation.z = -t * 0.7; }; return o;
   }
   /* ---- a grassy knoll that tips the pool towards the viewer */
@@ -336,8 +342,18 @@ export function makeScenery(lite) {
         vec2 w = at.xy - wave.xz; float q = length(w), ring = exp(-pow((q - wave.w * 5.0) * 1.3, 2.0)) * max(1.0 - wave.w, 0.0) * step(0.001, wave.w); bend += w / max(q, 0.05) * ring * 0.9;
         p.xz += bend * k * at.z; p.y -= dot(bend, bend) * 0.28 * k * at.z; vSh = 1.0 - 0.35 * (1.0 - smoothstep(0.3, 1.2, d / catPos.w));
         vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-      }`, fragmentShader: SUN_GLSL + `varying float vY, vR, vSh; varying vec3 vW; void main() { vec3 c = mix(vec3(0.13, 0.21, 0.05), mix(vec3(0.38, 0.57, 0.16), vec3(0.54, 0.69, 0.27), vR), pow(vY, 0.8)); c = mix(c, vec3(0.66, 0.62, 0.30) * (0.45 + 0.55 * vY), smoothstep(0.80, 1.0, vR) * 0.75); c *= mix(vec3(0.52, 0.58, 0.68), vec3(1.04, 1.02, 0.97), sunlit(vW, vec2(fract(vR * 7.3), fract(vR * 13.7)) - 0.5, 0.004)); gl_FragColor = vec4(c * vSh, 1.0); }` });
+      }`, fragmentShader: SUN_GLSL + `varying float vY, vR, vSh; varying vec3 vW; void main() { vec3 c = mix(vec3(0.13, 0.21, 0.05), mix(vec3(0.38, 0.57, 0.16), vec3(0.54, 0.69, 0.27), vR), pow(vY, 0.8)); c = mix(c, vec3(0.66, 0.62, 0.30) * (0.45 + 0.55 * vY), smoothstep(0.80, 1.0, vR) * 0.75); vec3 own = c; c *= mix(shade, lit, sunlit(vW, vec2(fract(vR * 7.3), fract(vR * 13.7)) - 0.5, 0.0025)); c += own * pool(vW) * 1.5; gl_FragColor = vec4(c * vSh, 1.0); }` });
   const near = new THREE.Group(), mid = new THREE.Group(), vil = new THREE.Group(), fore = new THREE.Group(), far = new THREE.Group(), sky = new THREE.Group(); let ticks = [];
+
+  /* warm light from the windows: the glass glows and a soft halo hangs in front of every house */
+  const haloMat = new THREE.SpriteMaterial({ color: 0xffa04a, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0, map: (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.35, "rgba(255,255,255,0.35)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })() });
+  const halo = (x, y, z, s) => { const o = new THREE.Sprite(haloMat); o.position.set(x, y, z); o.scale.set(s, s * 0.8, 1); return o; };
+  function windows(k) { glass.emissive.set(0xff9a3c).convertSRGBToLinear(); glass.emissiveIntensity = k * 1.7; haloMat.opacity = k * 0.42; haloMat.visible = k > 0; }
+  /* fireflies over the meadow */
+  const flyMat = new THREE.ShaderMaterial({ uniforms: shared, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `attribute vec4 rnd; uniform float time, flies, px; varying float a;
+      void main() { vec3 p = position + vec3(sin(time * 0.35 * rnd.x + rnd.y * 40.0), 0.45 * sin(time * 0.6 * rnd.z + rnd.x * 30.0), cos(time * 0.30 * rnd.z + rnd.w * 50.0)) * 0.7;
+        vec4 m = viewMatrix * vec4(p, 1.0); a = flies * smoothstep(-0.2, 0.9, sin(time * (0.7 + rnd.w) + rnd.y * 60.0)); gl_Position = projectionMatrix * m; gl_PointSize = projectionMatrix[1][1] * (0.10 + 0.08 * rnd.x) / -m.z * px; }`,
+    fragmentShader: "varying float a; void main() { float d = length(gl_PointCoord - 0.5) * 2.0, g = max(1.0 - d, 0.0); gl_FragColor = vec4(mix(vec3(0.95, 1.0, 0.45), vec3(1.0, 1.0, 0.88), smoothstep(0.6, 0.9, g)), a * (g * g * 0.65 + smoothstep(0.70, 0.86, g))); }" });
 
   const tuftMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false });
   function TUFT() {
@@ -349,16 +365,16 @@ export function makeScenery(lite) {
   }
   /* slower layers: share of the scroll that a plane does not follow */
   const SLOW = { mid: 0.13, vil: 0.21, far: 0.29, sky: 0.20, fore: -0.30 };
-  const midMat = furMaterial({ len: 0.16, density: 21, side: THREE.DoubleSide, root: [0.15, 0.23, 0.06], tip: [0.48, 0.64, 0.23] });
+  const midMat = furMaterial({ len: 0.16, density: 21, side: THREE.DoubleSide, root: [0.15, 0.23, 0.06], tip: [0.48, 0.64, 0.23] }), plainMat = furMaterial({ len: 0.30, density: 9, haze: 0.55, root: [0.24, 0.35, 0.10], tip: [0.50, 0.65, 0.25] });
   /* strip of grass along the arc; mask(t, r) > 0 inside, height(t, r) */
-  function ribbon(parent, t0, t1, r0, r1, nr, cell, height, mask, mat) {
+  function ribbon(parent, t0, t1, r0, r1, nr, cell, height, mask, mat, count) {
     const nt = Math.round((t1 - t0) * (r0 + r1) / 2 / cell), P = [], FX = [], I = [];
     for (let i = 0; i <= nt; i++) for (let j = 0; j <= nr; j++) { const t = lerp(t0, t1, i / nt), r = lerp(r0, r1, j / nr); P.push(r * Math.sin(t), height(t, r), -r * Math.cos(t)); FX.push(clamp(mask(t, r) / 0.7 + 0.5, 0, 1), 1); }
     for (let i = 0; i < nt; i++) for (let j = 0; j < nr; j++) { const a = i * (nr + 1) + j, b = a + 1, c = a + nr + 1, d = c + 1; if (FX[a * 2] + FX[b * 2] + FX[c * 2] + FX[d * 2] > 0) I.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("fx", new THREE.Float32BufferAttribute(FX, 2)); g.setIndex(I); g.computeVertexNormals();
     let up = 0; for (let q = 1; q < g.attributes.normal.array.length; q += 3) up += g.attributes.normal.array[q];
     if (up < 0) { for (let q = 0; q < I.length; q += 3) { const v = I[q + 1]; I[q + 1] = I[q + 2]; I[q + 2] = v; } g.setIndex(I); g.computeVertexNormals(); }
-    const m = shells(g, mat, SH); m.frustumCulled = false; parent.add(m);
+    const m = shells(g, mat, count || SH); m.frustumCulled = false; parent.add(m);
   }
 
   function build(L) {                                           // L: { R, X(c), path(theta), t0, t1, pt }
@@ -379,12 +395,12 @@ export function makeScenery(lite) {
     const hill = (t, r) => 0.10 + 1.1 * Math.max(noise(t * 5.5, 21, r * 0.16) + 0.22, 0) * smooth(clamp((r - 20.6) / 2.4, 0, 1)), lie = 1 - SLOW.mid;
     [[TREE_B, -5.7, 24.2, 0.84, 0.3], [TREE_A, 2.0, 25.0, 0.80, 1.2], [TREE_B, 5.9, 24.4, 0.74, 2], [TREE_A, 10.0, 24.2, 0.80, 0.8], [TREE_B, 14.0, 24.8, 0.82, 1.1], [TREE_A, 18.0, 24.4, 0.80, 0], [TREE_B, 21.9, 24.8, 0.74, 2.4], [TREE_A, 27.6, 23.8, 0.88, 1.4], [TREE_B, 31, 24.4, 0.85, 0],
      [BUSH, 3.9, 22.6, 0.8, 1], [BUSH, 12.2, 22.4, 0.85, 2.2], [BUSH, 20.2, 22.6, 0.8, 0], [ROCKS, 7.8, 23.0, 0.5, 0.6], [ROCKS, 16.2, 23.2, 0.45, 2]].forEach(layer(mid, SLOW.mid, hill));
-    ribbon(mid, L.t0 * lie - 0.25, L.t1 * lie + 0.25, 20.4, 27.2, 22, 0.42, hill, (t, r) => Math.min(r - 21.2 - 0.7 * noise(t * 8, 31, 1) - 0.3 * noise(t * 24, 31, 1), 26.4 + 0.5 * noise(t * 9, 35, 1) - r, 6 * (noise(t * 3.1, 41, 2) + 1.05)), midMat);
+    ribbon(mid, L.t0 * lie - 0.25, L.t1 * lie + 0.25, 16.4, 27.2, 32, 0.42, hill, (t, r) => 26.4 + 0.5 * noise(t * 9, 35, 1) - r, midMat);
     /* plane 3: the village on its own hills */
     const down = (t, r) => 0.10 + 1.7 * Math.max(noise(t * 6.5, 51, r * 0.12) + 0.30, 0) * smooth(clamp((r - 31) / 4, 0, 1)), lv = 1 - SLOW.vil, H1 = HOUSE(0), H2 = HOUSE(1, true), H3 = HOUSE(2);
     [[H1, -3.1, 34.0, 1.10, 0.40], [H2, -0.6, 36.5, 1.05, -0.2], [H3, 2.0, 35, 1.0, 0.3], [H1, 6.1, 36, 1.0, -0.2], [H2, 10.0, 35.5, 1.0, 0.3], [H3, 14.1, 36, 1.0, -0.3], [H1, 18.0, 35, 1.0, 0.2],
      [MILL, 23.0, 35.0, 1.25, 0.12], [H3, 25.6, 36.0, 1.0, -0.35], [H2, 29.5, 35, 1.0, -0.4], [TREE_A, -4.8, 38, 0.8, 0], [TREE_B, 24.4, 38.5, 0.72, 2], [TREE_A, 8.1, 38, 0.8, 1], [TREE_B, 16, 38, 0.8, 1], [BUSH, -1.9, 33, 0.8, 0], [BUSH, 26.9, 33, 0.9, 1]].forEach(layer(vil, SLOW.vil, down));
-    ribbon(vil, L.t0 * lv - 0.3, L.t1 * lv + 0.3, 30, 41, 24, 0.55, down, (t, r) => Math.min(r - 31 - 0.9 * noise(t * 9, 61, 1), 40 - r), midMat);
+    ribbon(vil, L.t0 * lv - 0.3, L.t1 * lv + 0.3, 24.6, 41, 32, 0.55, down, (t, r) => 40 - r, midMat);
     /* right in front of the lens: out of focus tufts that rush past */
     const fs = 1 - SLOW.fore; if (!pt) [[X(1.2), 6.0, 1.32, 0], [X(3.0), 6.2, 1.25, 1], [X(5.2), 5.9, 1.36, 3]].forEach(([x, r, s, i]) => place(fore, TUFT, x * fs, r, s, i * 1.3));
     /* in front of the path: the caterpillar slips behind these */
@@ -392,21 +408,22 @@ export function makeScenery(lite) {
     /* plane 4: mountains */
     const fl = 1 - SLOW.far, m = pt ? 1.0 : 1.3;
     [[ISLAND, -3.2, 44, 1.10, -0.10], [SNOW, 3.8, 54, 1.25, 0.25], [ISLAND, 10.4, 50, 1.25, 0.4], [SNOW, 17.0, 54, 1.25, -0.3], [FALLS, 24.6, 43, 1.0, -0.05], [SNOW, 30.5, 55, 1.15, 0.2]].forEach(([c, x, r, s, ry]) => place(far, c, x * fl, r, s * m, ry));
+    ribbon(far, L.t0 * fl - 0.35, L.t1 * fl + 0.35, 37, 84, 30, 1.3, (t, r) => 0.08 + 1.1 * Math.max(noise(t * 7, 71, r * 0.07) + 0.15, 0) * smooth(clamp((r - 42) / 8, 0, 1)), () => 1, plainMat, 4);
     /* clouds */
     [[CLOUD_A, X(-0.75), 17.5, 0.72, 7.0], [CLOUD_B, X(0.62), 21, 0.85, 9.4], [CLOUD_A, X(1.62), 17, pt ? 0.42 : 0.62, 6.3], [CLOUD_B, X(2.5), 20, 0.8, 9.0], [CLOUD_B, X(3.32), 17, pt ? 0.45 : 0.7, 6.9], [CLOUD_A, X(4.4), 21, 0.8, 9.4], [CLOUD_A, X(5.9), 17.5, 0.75, 7.2]].forEach(([c, x, r, s, y], i) => {
       const o = place(sky, c, x, r, s, 0, y); ticks.push(t => { o.position.y = y + Math.sin(t * 0.5 + i * 1.7) * 0.10; o.rotation.z = Math.sin(t * 0.4 + i) * 0.03; }); });
 
     /* meadow */
     const T0 = L.t0, T1 = L.t1;
+    const back = t => 17.9 + 0.5 * noise(t * 7, 0, 2) + 0.3 * noise(t * 21, 0, 5);      // the lawn runs on under the next plane, so no bare floor is left
     const edge = t => 14.9 + 0.8 * noise(t * 6, 0, 2) + 0.45 * noise(t * 19, 0, 5);
-    const front = t => L.path(t) - (pt ? 3.1 : 2.5) + 0.55 * noise(t * 7, 3, 1) + 0.35 * noise(t * 21, 3, 4);   // white floor on both sides of the ribbon
-    ribbon(near, T0, T1, 7.8, 16.8, 26, 0.26, (t, r) => 0.03 + 0.05 * (1 + noise(t * 14, 0, r * 0.9)), (t, r) => Math.min(edge(t) - r, r - front(t)), meadowMat);
+    ribbon(near, T0, T1, pt ? 4.6 : 7.4, 18.8, pt ? 52 : 42, 0.27, (t, r) => 0.03 + 0.05 * (1 + noise(t * 14, 0, r * 0.9)), (t, r) => back(t) - r, meadowMat);
 
     /* blades: thin everywhere, thick clumps on the viewer's side of the path */
-    const R = rng(77), at = [], sh = [], n = lite ? 7000 : 15000;
+    const R = rng(77), at = [], sh = [], n = lite ? 9500 : 19000, bed = pt ? 7.5 : 4.2;
     for (let i = 0; i < n * 3 && at.length < n * 4; i++) {
-      const t = lerp(T0, T1, R()), pr = L.path(t), v = R(), r = pr - 3.0 + v * 5.6, clump = noise(t * 9, 0, 11) * 0.65 + noise(t * 26, r * 0.8, 3) * 0.5, fore = r < pr - 0.25;
-      if (r > edge(t) - 0.15 || r < front(t) + 0.15) continue;
+      const t = lerp(T0, T1, R()), pr = L.path(t), v = R(), r = pr - bed + v * (bed + 2.6), clump = noise(t * 9, 0, 11) * 0.65 + noise(t * 26, r * 0.8, 3) * 0.5, fore = r < pr - 0.25;
+      if (r > edge(t) - 0.15) continue;
       const dens = clamp(0.24 + clump * (fore ? 1.5 : 0.9), 0.05, 1); if (R() > dens) continue;
       const tall = fore ? 0.30 + 0.52 * clamp(clump * 1.6, 0, 1) : 0.26 + 0.34 * clamp(clump, 0, 1);
       at.push(r * Math.sin(t), -r * Math.cos(t), tall * (0.65 + 0.6 * R()), R() * Math.PI); sh.push((R() - 0.5) * 1.1, R(), 0.026 + 0.022 * R());
@@ -415,7 +432,11 @@ export function makeScenery(lite) {
     for (let i = 0; i < q - 1; i++) { const a = i * 2; bi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } bi.push(q * 2 - 2, q * 2 - 1, q * 2);
     b.setAttribute("position", new THREE.Float32BufferAttribute(bp, 3)); b.setIndex(bi); b.setAttribute("at", new THREE.InstancedBufferAttribute(new Float32Array(at), 4)); b.setAttribute("sh", new THREE.InstancedBufferAttribute(new Float32Array(sh), 3)); b.instanceCount = at.length / 4;
     const bm = new THREE.Mesh(b, bladeMat); bm.frustumCulled = false; near.add(bm);
+
+    const fp = [], fr = []; for (let i = 0; i < (lite ? 45 : 90); i++) { const t = lerp(T0, T1, R()), r = L.path(t) - 2.2 + 5.5 * R(); fp.push(r * Math.sin(t), 0.45 + 1.7 * R() * R(), -r * Math.cos(t)); fr.push(R(), R(), R(), R()); }
+    const fg = new THREE.BufferGeometry(); fg.setAttribute("position", new THREE.Float32BufferAttribute(fp, 3)); fg.setAttribute("rnd", new THREE.Float32BufferAttribute(fr, 4)); const fm = new THREE.Points(fg, flyMat); fm.frustumCulled = false; near.add(fm);
+    p.getWorldPosition(shared.poolPos.value);
   }
   function update(now, pan) { shared.time.value = now / 1000 % 1000; mid.rotation.y = -pan * SLOW.mid; vil.rotation.y = -pan * SLOW.vil; fore.rotation.y = -pan * SLOW.fore; far.rotation.y = -pan * SLOW.far; sky.rotation.y = -pan * SLOW.sky; ticks.forEach(f => f(now / 1000)); }
-  return { near, mid, vil, far, sky, fore, build, update, uniforms: shared };
+  return { near, mid, vil, far, sky, fore, build, update, windows, tuft: tuftMat, uniforms: shared };
 }

@@ -14,6 +14,7 @@ npm run preview  # serve dist/ locally
 - `src/main.js`: layout, scroll, camera, input, draw loop. With `#shot` in the URL the loop is off and `window.lab.frame(now, dt)` draws one frame, for screenshots.
 - `src/scene/caterpillar.js`: body, fur, face and crawl cycle of the mascot.
 - `src/scene/scenery.js`: the location in four planes (meadow and pool; hills with trees; village; mountains and waterfall), modelled in code.
+- `src/scene/light.js`: four lights (`day`, `sunset`, `blue`, `night`) with their sky, shadows, windows and fireflies. Every visit gets the next one; `?light=night` asks for a certain one.
 - `src/scene/lens.js`: depth of field; blur sizes are set in `main.js`.
 - `src/scene/tricks.js`: click animations, one entry per trick; clicks cycle through them.
 
