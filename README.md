@@ -10,7 +10,9 @@ npm run preview  # serve dist/ locally
 ```
 
 - `index.html`, `src/styles.css`: page shell.
-- `src/projects.js`: the list of projects on the wall.
+- `src/projects.js`: the list of projects on the wall, with formats and type.
+- `src/i18n.js`: all site texts in English and Russian. The language comes from `?lang=ru`, the last choice or the browser.
+- `src/filter.js`: the type slider (All, Full AI, Hybrid VFX, Hybrid AI).
 - `src/main.js`: layout, scroll, camera, input, draw loop. With `#shot` in the URL the loop is off and `window.lab.frame(now, dt)` draws one frame, for screenshots.
 - `src/scene/caterpillar.js`: body, fur, face and crawl cycle of the mascot.
 - `src/scene/scenery.js`: the location in four planes (meadow and pool; hills with trees; village; mountains and waterfall), modelled in code.
