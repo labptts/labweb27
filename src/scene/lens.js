@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { LIGHT_DIR } from "./caterpillar.js";
 /* Depth of field. The location is split into planes, so every plane behind the projects (and the grass right in front of the lens)
    is drawn into its own texture and blurred by its distance from the focus: the caterpillar and the project wall stay sharp. */
-export function makeLens(renderer, scene, camera, sun, shared, main, planes) {
+export function makeLens(renderer, scene, camera, sun, shared, main, planes, backdrop) {
   /* planes: [{ objects, blur (share of the screen height), scale (texture size), shadow (distance of the sun's focus, 0 = none), front }] back to front */
   const quadScene = new THREE.Scene(), quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), size = new THREE.Vector2();
   const mat = new THREE.ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, uniforms: { map: { value: null }, rad: { value: new THREE.Vector2() } },
@@ -20,12 +20,13 @@ export function makeLens(renderer, scene, camera, sun, shared, main, planes) {
   const link = () => { if (sun.shadow.map) { shared.sunMap.value = sun.shadow.map.texture; shared.sunMat.value = sun.shadow.matrix; } };
   renderer.shadowMap.autoUpdate = false; renderer.autoClear = false;
   return {
-    resize() { renderer.getDrawingBufferSize(size); for (const p of planes) p.rt.setSize(Math.max(Math.round(size.x * p.scale), 2), Math.max(Math.round(size.y * p.scale), 2)); },
+    resize() { renderer.getDrawingBufferSize(size); for (const p of planes) p.rt.setSize(Math.max(Math.round(size.x * p.scale), 2), Math.max(Math.round(size.y * p.scale), 2)); shared.px.value = size.y / 2; },
     render(pan) {
       show(main(), false); for (const p of planes) show(p.objects, false);
       shared.hard.value = 1; renderer.setClearColor(white, 0);
       for (const p of planes) { show(p.objects, true); shared.sunOn.value = p.shadow && sun.shadow.map ? 1 : 0; if (p.shadow) aim(pan, p.shadow); renderer.setRenderTarget(p.rt); renderer.clear(); renderer.render(scene, camera); link(); show(p.objects, false); }
       shared.hard.value = 0; renderer.setRenderTarget(null); renderer.setClearColor(white, 1); renderer.clear();
+      quad.material = backdrop; backdrop.uniforms.view.value.set(pan * 0.8, Math.tan(camera.fov * Math.PI / 360) * camera.aspect, Math.tan(camera.fov * Math.PI / 360)); backdrop.uniforms.time.value = shared.time.value; renderer.render(quadScene, quadCam); quad.material = mat;
       const draw = p => { mat.uniforms.map.value = p.rt.texture; mat.uniforms.rad.value.set(p.blur / camera.aspect, p.blur); renderer.render(quadScene, quadCam); };
       planes.filter(p => !p.front).forEach(draw);
       show(main(), true); aim(pan, 14); shared.sunOn.value = sun.shadow.map ? 1 : 0; renderer.render(scene, camera); link();

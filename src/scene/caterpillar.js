@@ -85,6 +85,7 @@ export const furUniforms = {
   furLen: { value: 0.26 }, density: { value: 95.0 },
   lightDir: { value: LIGHT_DIR }, rootCol: { value: new THREE.Color(0.36, 0.60, 0.06) },
   tipCol: { value: new THREE.Color(0.68, 0.92, 0.20) }, sway: { value: new THREE.Vector3() },
+  lit: { value: new THREE.Vector3(1, 1, 1) }, shade: { value: new THREE.Vector3(1, 1, 1) }, rimCol: { value: new THREE.Vector3() },
 };
 const furMat = new THREE.ShaderMaterial({
   uniforms: furUniforms,
@@ -102,7 +103,7 @@ const furMat = new THREE.ShaderMaterial({
       gl_Position = projectionMatrix * mv;
     }`,
   fragmentShader: `
-    uniform float density; uniform vec3 lightDir, rootCol, tipCol;
+    uniform float density; uniform vec3 lightDir, rootCol, tipCol, lit, shade, rimCol;
     varying vec2 vUv; varying float vShell; varying vec3 vN; varying vec3 vView;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     void main() {
@@ -124,6 +125,7 @@ const furMat = new THREE.ShaderMaterial({
       col *= 0.90 + 0.20 * rnd2;
       float rim = pow(1.0 - max(dot(n, vView), 0.0), 3.0);
       col += tipCol * rim * 0.22 * h;
+      col *= mix(shade, lit, smoothstep(0.25, 0.85, wrap)); col += rimCol * rim * h * smoothstep(0.35, 0.8, wrap);
       gl_FragColor = vec4(col, 1.0);
     }`,
 });

@@ -5,6 +5,7 @@ import { CYCLE, L0, L1, STEP, bodyGeo, cat, clamp, crawl, furUniforms, lerp, mak
 import { FOG, makeScenery } from "./scene/scenery.js";
 import { TRICKS, wings } from "./scene/tricks.js";
 import { makeLens } from "./scene/lens.js";
+import { applyLight, backdrop, pickLight } from "./scene/light.js";
 import { CASES } from "./projects.js";
 
 const N = CASES.length, ROWS = 2, COLS = N / ROWS, $ = id => document.getElementById(id);
@@ -18,34 +19,27 @@ const fontReady = document.fonts.load("500 40px 'Inter Tight Variable'").catch((
 let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: location.hash === "#shot" }); } catch (e) { $("hint").textContent = "WebGL is off in this browser, so the 3D scene can't be shown."; }
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.5, 120);
-scene.add(cat, new THREE.HemisphereLight(0xffffff, 0xcfd4d8, 0.72));
-const sun = new THREE.DirectionalLight(0xfffaf0, 0.95); scene.add(sun, sun.target);
+const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(); scene.add(cat, hemi, sun, sun.target);      // colours come from light.js
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
 if (renderer) {
   renderer.setPixelRatio(dpr); renderer.outputEncoding = THREE.sRGBEncoding; renderer.setClearColor(0xffffff, 1);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const env = new THREE.Scene(); env.background = new THREE.Color(0xbfbfbf);
-  const card = (w, h, x, y, z, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(i, i, i), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
-  card(8, 5, -6, 7, 6, 6); card(6, 8, 8, 3, 4, 2.5); card(10, 3, 0, 9, -3, 3); card(12, 12, 0, -8, 0, 0.6);
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(env, 0.03).texture;
 }
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 { const s = sun.shadow.camera; s.left = -20; s.right = 20; s.top = 16; s.bottom = -14; s.near = 1; s.far = 70; }
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: 0.16, depthWrite: false }));
-const floor = new THREE.Mesh(new THREE.CircleGeometry(18.6, 96), new THREE.MeshBasicMaterial({ color: 0xffffff })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.02; scene.add(floor);   // white and solid: hides whatever goes underground; ends before the second plane
-ground.rotation.x = -Math.PI / 2; ground.position.y = 0.02; ground.receiveShadow = true; ground.renderOrder = 2; scene.add(ground);
 skin.castShadow = true; makeFur(lite ? 22 : 32);
 bodyGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(L1 / 2, 0.9, 0), L1);
 
 const world = makeScenery(lite); scene.add(world.near, world.mid, world.vil, world.far, world.sky, world.fore); scene.fog = new THREE.Fog(0xffffff, FOG[0], FOG[1]);
+let mood = null; const setLight = name => { mood = applyLight(name, { renderer, scene, sun, hemi, world }); for (const m of cards) m.material.color.setScalar(mood.cards); };
 /* what is in focus and how soft each plane is */
-const lens = renderer && makeLens(renderer, scene, camera, sun, world.uniforms, () => [cat, world.near, floor, ground, ...cards], [
+const lens = renderer && makeLens(renderer, scene, camera, sun, world.uniforms, () => [cat, world.near, ...cards], [
   { objects: [world.far], blur: 0.0085, scale: 0.5, shadow: 0 },
   { objects: [world.vil], blur: 0.0048, scale: 0.6, shadow: 34 },
   { objects: [world.sky], blur: 0.0040, scale: 0.5, shadow: 0 },
   { objects: [world.mid], blur: 0.0024, scale: 0.8, shadow: 24 },
   { objects: [world.fore], blur: 0.0110, scale: 0.4, shadow: 0, front: true },
-]);
+], backdrop);
 
 /* ---------------------------------------------------------------- project cards */
 const CW = 3.4, CH = CW * 336 / 512;
@@ -206,5 +200,5 @@ function loop(now) {
   if (++seen > 40) { slow = lerp(slow, raw, 0.04); if (slow > 1 / 38 && dpr > 0.8) { dpr = Math.max(dpr * 0.82, 0.8); resize(); seen = 0; slow = 0; } }
   frame(now, Math.min(raw, 0.05));
 }
-function start() { makeCards(); resize(); layout(true); if (location.hash === "#shot") window.lab = { S, W, frame, startTrick }; else requestAnimationFrame(loop); }   // #shot: no loop, a test draws the frames it needs
+function start() { makeCards(); setLight(pickLight()); resize(); layout(true); if (location.hash === "#shot") window.lab = { S, W, frame, startTrick, setLight }; else requestAnimationFrame(loop); }   // #shot: no loop, a test draws the frames it needs
 if (renderer) Promise.race([fontReady, new Promise(r => setTimeout(r, 1500))]).then(start);
