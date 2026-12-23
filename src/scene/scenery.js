@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { LIGHT_DIR, clamp, lerp, smooth } from "./caterpillar.js";
+import { LIGHT_DIR, SOFT, clamp, lerp, smooth } from "./caterpillar.js";
 /* The location: everything here is modelled in code (signed distance fields -> mesh, plus shell fur for grass).
    Exposes makeScenery(quality) -> { build(layout, portrait), update(now, pan), blades uniforms }. */
 const hash3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -59,7 +59,7 @@ function paint(g, fn) {
 
 /* ---------------------------------------------------------------- grass fur for any mesh: strands live in 3D cells of the rest position */
 export const FOG = [20, 88];                                          // everything behind the project wall fades into the fog colour
-const shared = { sunMap: { value: null }, sunMat: { value: new THREE.Matrix4() }, sunOn: { value: 0 }, hard: { value: 0 }, fogR: { value: new THREE.Vector2(FOG[0], FOG[1]) }, time: { value: 0 }, catPos: { value: new THREE.Vector4(0, 0, 0, 1) }, wave: { value: new THREE.Vector4(0, 0, 0, 0) }, lightDir: { value: LIGHT_DIR },
+const shared = { sunMap: { value: null }, sunMat: { value: new THREE.Matrix4() }, sunOn: { value: 0 }, fogR: { value: new THREE.Vector2(FOG[0], FOG[1]) }, time: { value: 0 }, catPos: { value: new THREE.Vector4(0, 0, 0, 1) }, wave: { value: new THREE.Vector4(0, 0, 0, 0) }, lightDir: { value: LIGHT_DIR },
   /* set by light.js */
   fogCol: { value: new THREE.Vector3(1, 1, 1) }, lit: { value: new THREE.Vector3(1, 1, 1) }, shade: { value: new THREE.Vector3(1, 1, 1) }, form: { value: 0 }, soft: { value: 1 }, water: { value: new THREE.Vector3(1, 1, 1) }, tone: { value: new THREE.Vector3(1, 1, 1) }, flies: { value: 0 }, px: { value: 400 },
   poolGlow: { value: 0 }, poolPos: { value: new THREE.Vector3() } };
@@ -85,7 +85,7 @@ const FUR_VS = `
     gl_Position = projectionMatrix * mv;
   }`;
 const FUR_FS = SUN_GLSL + `
-  uniform float density, patchy, hard, form, haze; uniform vec2 fogR; uniform vec3 lightDir, rootCol, tipCol; uniform vec4 catPos;
+  uniform float density, patchy, form, haze; uniform vec2 fogR; uniform vec3 lightDir, rootCol, tipCol; uniform vec4 catPos;
   varying vec3 vP, vN, vView, vW; varying float vShell, vDepth; varying vec2 vFx;
   float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -93,26 +93,27 @@ const FUR_FS = SUN_GLSL + `
   void main() {
     vec3 g = mat3(0.36, 0.48, -0.80, -0.80, 0.60, 0.0, 0.48, 0.64, 0.60) * vP * density, id = floor(g); float a = hash(id), b = hash(id + 17.3), c = hash(id + 5.1);
     vec3 f = fract(g) - 0.5 - (vec3(b, c, a) - 0.5) * 0.45;
-    float len = 0.5 + 0.5 * a, alpha = 1.0;
-    if (vFx.x < 0.30 + 0.40 * b) discard;                        // ragged edge between grass and rock
-    if (vShell > 0.02) { if (vShell > len) discard; float q = length(f), e = 0.80 * (1.0 - 0.55 * vShell / len), w = clamp(density * length(fwidth(vP)) * 0.6, 0.02, 0.35); alpha = 1.0 - smoothstep(e - w, e + w, q); if (alpha < (hard > 0.5 ? 0.5 : 0.08)) discard; if (hard > 0.5) alpha = 1.0; }
+    float px = density * length(fwidth(vP)), far = smoothstep(0.9, 2.8, px), tuft = vnoise((vP.xz + vec2(0.7, 0.4) * vP.y) * density * 0.27), len = 0.5 + 0.5 * mix(a, tuft, 0.7 * far), alpha = 1.0;      // px: strands per pixel; thinner than a pixel = even lawn, no flicker
+    float rag = 0.30 + 0.40 * b, rw = clamp(fwidth(vFx.x), 0.01, 0.3); alpha = smoothstep(rag - rw, rag + rw, vFx.x); if (alpha < 0.02) discard;      // ragged edge between grass and rock
+    if (vShell > 0.02) { if (vShell > len) discard; float q = length(f), e = 0.80 * (1.0 - 0.55 * vShell / len), w = clamp(px * 0.45, 0.04, 0.40), s = 1.0 - smoothstep(e - w, e + w, q);
+      alpha *= mix(s, clamp(2.4 * e * e, 0.0, 1.0), far) * (1.0 - smoothstep(0.82, 1.0, vShell / len)); if (alpha < 0.02) discard; }
     vec3 n = normalize(vN), l = normalize((viewMatrix * vec4(lightDir, 0.0)).xyz);
     float wrap = dot(n, l) * 0.5 + 0.5, h = clamp(vShell / len, 0.0, 1.0);
     vec3 col = mix(rootCol, tipCol, pow(h, 0.7) * (0.55 + 0.45 * wrap));
-    col *= 0.52 + 0.62 * wrap * wrap; col *= 0.86 + 0.28 * c; col *= mix(0.48, 1.0, vFx.y);
+    col *= 0.52 + 0.62 * wrap * wrap; col *= 0.86 + 0.28 * mix(c, 0.5, far); col *= 1.0 + 0.36 * (tuft - 0.5) * (0.4 + 0.6 * far); col *= mix(0.48, 1.0, vFx.y);
     col *= 1.0 + patchy * (vnoise(vW.xz * 1.4) - 0.5) * 0.45;
     col = mix(tipCol * 0.85, col, mix(1.0, smoothstep(0.3, 0.95, vFx.x), patchy));
     float rim = pow(1.0 - max(dot(n, vView), 0.0), 3.0); col += tipCol * rim * 0.25 * h;
     /* every strand has its own tint, some are dry; light runs along the strand like on real grass */
     float big = vnoise(vW.xz * 0.55 + vW.y * 0.4); vec3 dry = vec3(dot(col, vec3(0.42, 0.55, 0.10))) * vec3(1.22, 1.08, 0.52);
-    col = mix(col, dry, clamp((b - 0.62) * 1.1 + (big - 0.5) * 0.55, 0.0, 0.62)); col *= 0.90 + 0.22 * big;
-    vec3 tdir = normalize(n + (vec3(c, a, b) - 0.5) * 0.9), hv = normalize(l + vView); float th = dot(tdir, hv); col += vec3(0.95, 1.0, 0.72) * pow(max(1.0 - th * th, 0.0), 26.0) * 0.16 * h * wrap;
+    col = mix(col, dry, clamp((mix(b, 0.5, far) - 0.62) * 1.1 + (big - 0.5) * 0.55, 0.0, 0.62)); col *= 0.90 + 0.22 * big;
+    vec3 tdir = normalize(n + (vec3(c, a, b) - 0.5) * 0.9), hv = normalize(l + vView); float th = dot(tdir, hv); col += vec3(0.95, 1.0, 0.72) * pow(max(1.0 - th * th, 0.0), 26.0) * 0.16 * h * wrap * (1.0 - far);
     vec3 own = col; col *= mix(shade, lit, sunlit(vW, vec2(a, c) - 0.5, 0.003) * mix(1.0, smoothstep(0.30, 0.78, wrap), form)); col += own * pool(vW) * 1.5;
     float d = length((vW.xz - catPos.xz)) / catPos.w; col *= 1.0 - 0.45 * patchy * (1.0 - smoothstep(0.35, 1.25, d));   // contact shadow
-    gl_FragColor = vec4(mix(col, fogCol, smoothstep(fogR.x, fogR.y, vDepth) * haze), alpha);
+    alpha = sqrt(alpha); gl_FragColor = vec4(mix(col, fogCol, smoothstep(fogR.x, fogR.y, vDepth) * haze) * alpha, alpha);
   }`;
 function furMaterial(o) {
-  return new THREE.ShaderMaterial({ vertexShader: FUR_VS, fragmentShader: FUR_FS, side: o.side || THREE.FrontSide, alphaToCoverage: true, extensions: { derivatives: true }, uniforms: Object.assign({
+  return new THREE.ShaderMaterial({ vertexShader: FUR_VS, fragmentShader: FUR_FS, side: o.side || THREE.FrontSide, ...SOFT, uniforms: Object.assign({
     furLen: { value: o.len }, density: { value: o.density }, patchy: { value: o.patchy || 0 }, haze: { value: o.haze || 1 },
     rootCol: { value: new THREE.Color(...o.root) }, tipCol: { value: new THREE.Color(...o.tip) } }, shared) });
 }
@@ -122,7 +123,7 @@ function shells(g, mat, count) {
   const a = new Float32Array(count); for (let i = 0; i < count; i++) a[i] = i / (count - 1);
   s.setAttribute("shell", new THREE.InstancedBufferAttribute(a, 1)); s.instanceCount = count;
   g.computeBoundingSphere(); s.boundingSphere = g.boundingSphere.clone(); s.boundingSphere.radius += 0.5;
-  return new THREE.Mesh(s, mat);
+  const m = new THREE.Mesh(s, mat); m.renderOrder = 2; return m;
 }
 const std = (o, phys) => { const m = new (phys ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)(o); if (o.color != null) m.color.convertSRGBToLinear().multiplyScalar(0.72); return m; };   // lights add up to more than 1
 /* rock, bark, plaster, wood, clay: colour variation and real relief from 3D noise, computed in the material itself */
@@ -333,10 +334,10 @@ export function makeScenery(lite) {
   /* ---- meadow ribbon (polar strip on the floor) + tall blades the caterpillar crawls through */
   const meadowMat = furMaterial(Object.assign({ len: 0.16, density: 25, patchy: 1 }, lawn));
   const bladeMat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: shared, vertexShader: `
-      attribute vec4 at; attribute vec3 sh; uniform float time; uniform vec4 catPos, wave; varying float vY, vR; varying float vSh; varying vec3 vW;
+      attribute vec4 at; attribute vec3 sh; uniform float time, px; uniform vec4 catPos, wave; varying float vY, vR; varying float vSh; varying vec3 vW;
       void main() {                                             // at = x, z, height, turn; sh = lean, random, width
         float y = position.y, k = y * y; vY = y; vR = sh.y;
-        vec2 dir = vec2(cos(at.w), sin(at.w)); vec3 p = vec3(at.x, y * at.z, at.y); p.xz += dir * position.x * sh.z;
+        vec2 dir = vec2(cos(at.w), sin(at.w)); vec3 p = vec3(at.x, y * at.z, at.y); float wide = max(sh.z, 0.55 * -(viewMatrix * vec4(p, 1.0)).z / (projectionMatrix[1][1] * px)); p.xz += dir * position.x * wide;      // never thinner than a pixel
         vec2 bend = vec2(-dir.y, dir.x) * sh.x; bend += vec2(1.0, 0.3) * sin(time * 1.5 + at.x * 0.8 + at.y * 1.1) * 0.10;
         vec2 away = at.xy - catPos.xz; float d = length(away); bend += away / max(d, 0.05) * (1.0 - smoothstep(0.3, 1.25, d / catPos.w)) * 0.95;    // parts around the body
         vec2 w = at.xy - wave.xz; float q = length(w), ring = exp(-pow((q - wave.w * 5.0) * 1.3, 2.0)) * max(1.0 - wave.w, 0.0) * step(0.001, wave.w); bend += w / max(q, 0.05) * ring * 0.9;
@@ -347,7 +348,7 @@ export function makeScenery(lite) {
 
   /* warm light from the windows: the glass glows and a soft halo hangs in front of every house */
   const haloMat = new THREE.SpriteMaterial({ color: 0xffa04a, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0, map: (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.35, "rgba(255,255,255,0.35)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })() });
-  const halo = (x, y, z, s) => { const o = new THREE.Sprite(haloMat); o.position.set(x, y, z); o.scale.set(s, s * 0.8, 1); return o; };
+  const halo = (x, y, z, s) => { const o = new THREE.Sprite(haloMat); o.position.set(x, y, z); o.scale.set(s, s * 0.8, 1); o.renderOrder = 4; return o; };
   function windows(k) { glass.emissive.set(0xff9a3c).convertSRGBToLinear(); glass.emissiveIntensity = k * 1.7; haloMat.opacity = k * 0.42; haloMat.visible = k > 0; }
   /* fireflies over the meadow */
   const flyMat = new THREE.ShaderMaterial({ uniforms: shared, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `attribute vec4 rnd; uniform float time, flies, px; varying float a;
@@ -374,7 +375,8 @@ export function makeScenery(lite) {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("fx", new THREE.Float32BufferAttribute(FX, 2)); g.setIndex(I); g.computeVertexNormals();
     let up = 0; for (let q = 1; q < g.attributes.normal.array.length; q += 3) up += g.attributes.normal.array[q];
     if (up < 0) { for (let q = 0; q < I.length; q += 3) { const v = I[q + 1]; I[q + 1] = I[q + 2]; I[q + 2] = v; } g.setIndex(I); g.computeVertexNormals(); }
-    const m = shells(g, mat, count || SH); m.frustumCulled = false; parent.add(m);
+    const m = shells(g, mat, count || SH); m.frustumCulled = false; m.renderOrder = 1;      // lawns first, then what stands on them
+    parent.add(m);
   }
 
   function build(L) {                                           // L: { R, X(c), path(theta), t0, t1, pt }
@@ -434,7 +436,7 @@ export function makeScenery(lite) {
     const bm = new THREE.Mesh(b, bladeMat); bm.frustumCulled = false; near.add(bm);
 
     const fp = [], fr = []; for (let i = 0; i < (lite ? 45 : 90); i++) { const t = lerp(T0, T1, R()), r = L.path(t) - 2.2 + 5.5 * R(); fp.push(r * Math.sin(t), 0.45 + 1.7 * R() * R(), -r * Math.cos(t)); fr.push(R(), R(), R(), R()); }
-    const fg = new THREE.BufferGeometry(); fg.setAttribute("position", new THREE.Float32BufferAttribute(fp, 3)); fg.setAttribute("rnd", new THREE.Float32BufferAttribute(fr, 4)); const fm = new THREE.Points(fg, flyMat); fm.frustumCulled = false; near.add(fm);
+    const fg = new THREE.BufferGeometry(); fg.setAttribute("position", new THREE.Float32BufferAttribute(fp, 3)); fg.setAttribute("rnd", new THREE.Float32BufferAttribute(fr, 4)); const fm = new THREE.Points(fg, flyMat); fm.frustumCulled = false; fm.renderOrder = 4; near.add(fm);
     p.getWorldPosition(shared.poolPos.value);
   }
   function update(now, pan) { shared.time.value = now / 1000 % 1000; mid.rotation.y = -pan * SLOW.mid; vil.rotation.y = -pan * SLOW.vil; fore.rotation.y = -pan * SLOW.fore; far.rotation.y = -pan * SLOW.far; sky.rotation.y = -pan * SLOW.sky; ticks.forEach(f => f(now / 1000)); }

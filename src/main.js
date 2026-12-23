@@ -23,7 +23,7 @@ let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: location.hash === "#shot" }); } catch (e) { $("hint").textContent = text("noWebgl"); }
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.5, 120);
 const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(); scene.add(cat, hemi, sun, sun.target);      // colours come from light.js
-let dpr = Math.min(window.devicePixelRatio || 1, 2);
+let dpr = Math.min(window.devicePixelRatio || 1, 2), top = lite ? dpr : Math.max(dpr, 1.5);      // `top`: ordinary monitors get more pixels than they have, if the graphics card keeps up
 if (renderer) {
   renderer.setPixelRatio(dpr); renderer.outputEncoding = THREE.sRGBEncoding; renderer.setClearColor(0xffffff, 1);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -238,8 +238,8 @@ function frame(now, dt) {
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now;
   if (document.hidden || raw > 0.5 || $("sheet").classList.contains("open")) return;
-  /* weak GPU: lower the resolution step by step instead of dropping frames */
-  if (++seen > 40) { slow = lerp(slow, raw, 0.04); if (slow > 1 / 38 && dpr > 0.8) { dpr = Math.max(dpr * 0.82, 0.8); resize(); seen = 0; slow = 0; } }
+  /* weak GPU: lower the resolution step by step instead of dropping frames; a fast one goes up to `top`, once */
+  if (++seen > 40) { slow = lerp(slow, raw, 0.04); if (slow > 1 / 38 && dpr > 0.8) { dpr = top = Math.max(dpr * 0.82, 0.8); resize(); seen = 0; slow = 0; } else if (seen > 160 && slow < 1 / 54 && dpr < top) { dpr = Math.min(dpr * 1.25, top); resize(); seen = 0; slow = 0; } }
   frame(now, Math.min(raw, 0.05));
 }
 function start() { makeCards(); setLight(pickLight()); resize(); layout(true); if (location.hash === "#shot") window.lab = { S, W, frame, startTrick, setLight, cards }; else requestAnimationFrame(loop); }   // #shot: no loop, a test draws the frames it needs
