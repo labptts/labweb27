@@ -368,6 +368,10 @@ export function makeScenery(lite) {
   const SLOW = { mid: 0.13, vil: 0.21, far: 0.29, sky: 0.20, fore: -0.30 };
   const midMat = furMaterial({ len: 0.16, density: 21, side: THREE.DoubleSide, root: [0.15, 0.23, 0.06], tip: [0.48, 0.64, 0.23] }), plainMat = furMaterial({ len: 0.30, density: 9, haze: 0.55, root: [0.24, 0.35, 0.10], tip: [0.50, 0.65, 0.25] });
   /* strip of grass along the arc; mask(t, r) > 0 inside, height(t, r) */
+  /* the wall is long, so whatever is far outside the frame is not drawn. reach(r): how far from the frame's centre, as an angle, a thing at radius r is still in it */
+  let seen = [], V = [1, 8]; const SIZE = new Map([[near, 6], [mid, 11], [vil, 11], [far, 20], [sky, 6], [fore, 4]]), LAG = new Map([[near, 0], [mid, SLOW.mid], [vil, SLOW.vil], [far, SLOW.far], [sky, SLOW.sky], [fore, SLOW.fore]]);
+  const reach = r => { let a = 0; while (a < Math.PI && r * Math.sin(a) < V[0] * (V[1] + r * Math.cos(a))) a += 0.02; return a + 0.12; };
+  const watch = (o, parent, a, half) => seen.push({ o, a, half, k: 1 - LAG.get(parent) });
   function ribbon(parent, t0, t1, r0, r1, nr, cell, height, mask, mat, count) {
     const nt = Math.round((t1 - t0) * (r0 + r1) / 2 / cell), P = [], FX = [], I = [];
     for (let i = 0; i <= nt; i++) for (let j = 0; j <= nr; j++) { const t = lerp(t0, t1, i / nt), r = lerp(r0, r1, j / nr); P.push(r * Math.sin(t), height(t, r), -r * Math.cos(t)); FX.push(clamp(mask(t, r) / 0.7 + 0.5, 0, 1), 1); }
@@ -375,44 +379,50 @@ export function makeScenery(lite) {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("fx", new THREE.Float32BufferAttribute(FX, 2)); g.setIndex(I); g.computeVertexNormals();
     let up = 0; for (let q = 1; q < g.attributes.normal.array.length; q += 3) up += g.attributes.normal.array[q];
     if (up < 0) { for (let q = 0; q < I.length; q += 3) { const v = I[q + 1]; I[q + 1] = I[q + 2]; I[q + 2] = v; } g.setIndex(I); g.computeVertexNormals(); }
-    const m = shells(g, mat, count || SH); m.frustumCulled = false; m.renderOrder = 1;      // lawns first, then what stands on them
-    parent.add(m);
+    /* cut into pieces about 0.4 rad long that share the vertices, so no seams */
+    const parts = Math.max(Math.round((t1 - t0) / 0.4), 1), cut = Array.from({ length: parts }, () => []), idx = g.index.array, row = nr + 1;
+    for (let q = 0; q < idx.length; q += 3) cut[Math.min(Math.floor(Math.min(idx[q], idx[q + 1], idx[q + 2]) / row / nt * parts), parts - 1)].push(idx[q], idx[q + 1], idx[q + 2]);
+    cut.forEach((list, i) => {
+      if (!list.length) return; g.setIndex(list); const m = shells(g, mat, count || SH), w = (t1 - t0) / parts; m.frustumCulled = false; m.renderOrder = 1;      // lawns first, then what stands on them
+      watch(m, parent, t0 + (i + 0.5) * w, w / 2 + 0.1 + reach(r0)); parent.add(m);
+    });
   }
 
   function build(L) {                                           // L: { R, X(c), path(theta), t0, t1, pt }
     for (const g of [near, mid, vil, far, sky, fore]) while (g.children.length) g.remove(g.children[0]);
-    ticks = [];
-    const place = (parent, make, x, r, s, ry, y) => { const o = make(), t = x / L.R; o.position.set(r * Math.sin(t), y || 0, -r * Math.cos(t)); o.rotation.y = -t + (ry || 0); o.scale.setScalar(s); parent.add(o); if (o.userData.tick) ticks.push(o.userData.tick); return o; };
-    const { X, pt } = L, k = 1;
+    ticks = []; seen = []; V = L.view;
+    const place = (parent, make, x, r, s, ry, y) => { const o = make(), t = x / L.R; o.position.set(r * Math.sin(t), y || 0, -r * Math.cos(t)); o.rotation.y = -t + (ry || 0); o.scale.setScalar(s); parent.add(o); watch(o, parent, t, reach(r) + SIZE.get(parent) / r); if (o.userData.tick) ticks.push(o.userData.tick); return o; };
+    const { X, pt } = L, k = 1, x0 = L.t0 * L.R - 2, x1 = L.t1 * L.R + 2;
+    /* the lists below describe one stretch of the wall; they repeat every `step` units along its whole length. at: place of x in a row */
+    const along = (list, step, at = 1) => [-1, 0, 1, 2].flatMap(n => list.map(row => { const c = row.slice(); c[at] += n * step; return c; })).filter(c => c[at] > x0 && c[at] < x1);
     /* right behind the wall and in the clearings between the tiles */
     /* plane 1: low things around the trail */
-    place(near, BUSH, X(-0.62), 15.4, 0.95, 1); place(near, ROCKS, X(0.42), 15.6, 0.50, -0.3);
+    along([[BUSH, X(-0.62), 15.4, 0.95, 1], [ROCKS, X(0.42), 15.6, 0.50, -0.3], [BUSH, X(2.5), 15.3, 0.85, 0.4], [ROCKS, X(3.58), 15.0, 0.80, 0.35], [BUSH, X(3.2), 15.4, 0.7, 2],
+      [BUSH, X(4.5), 15.3, 0.8, 1.4]], X(6)).forEach(([f, x, r, s, ry]) => place(near, f, x, r, s, ry));
     place(near, KNOLL, X(1.5), 16.0, k, 0); const p = place(near, POOL, X(1.5), 16.0, 0.80 * k, 0, 0.44 * k); p.rotation.order = "YXZ"; p.rotation.x = 0.34;
     place(near, LOUNGE, X(1.5) + 2.7 * k, 14.9, 0.66 * k, -0.35);
-    place(near, BUSH, X(2.5), 15.3, 0.85, 0.4); place(near, ROCKS, X(3.58), 15.0, 0.80 * k, 0.35); place(near, BUSH, X(3.2), 15.4, 0.7, 2);
-    place(near, BUSH, X(4.5), 15.3, 0.8, 1.4); place(near, ROCKS, X(5.62), 14.9, 0.55, 0.9);
     /* `x` is the wall position an object lines up with when that spot is centred */
     const layer = (g, slow, height) => ([f, x, r, s, ry]) => place(g, f, x * (1 - slow), r, s, ry, height(x * (1 - slow) / L.R, r) - 0.05);
     /* plane 2: hills with trees */
     const hill = (t, r) => 0.10 + 1.1 * Math.max(noise(t * 5.5, 21, r * 0.16) + 0.22, 0) * smooth(clamp((r - 20.6) / 2.4, 0, 1)), lie = 1 - SLOW.mid;
-    [[TREE_B, -5.7, 24.2, 0.84, 0.3], [TREE_A, 2.0, 25.0, 0.80, 1.2], [TREE_B, 5.9, 24.4, 0.74, 2], [TREE_A, 10.0, 24.2, 0.80, 0.8], [TREE_B, 14.0, 24.8, 0.82, 1.1], [TREE_A, 18.0, 24.4, 0.80, 0], [TREE_B, 21.9, 24.8, 0.74, 2.4], [TREE_A, 27.6, 23.8, 0.88, 1.4], [TREE_B, 31, 24.4, 0.85, 0],
-     [BUSH, 3.9, 22.6, 0.8, 1], [BUSH, 12.2, 22.4, 0.85, 2.2], [BUSH, 20.2, 22.6, 0.8, 0], [ROCKS, 7.8, 23.0, 0.5, 0.6], [ROCKS, 16.2, 23.2, 0.45, 2]].forEach(layer(mid, SLOW.mid, hill));
+    along([[TREE_B, -5.7, 24.2, 0.84, 0.3], [TREE_A, 2.0, 25.0, 0.80, 1.2], [TREE_B, 5.9, 24.4, 0.74, 2], [TREE_A, 10.0, 24.2, 0.80, 0.8], [TREE_B, 14.0, 24.8, 0.82, 1.1], [TREE_A, 18.0, 24.4, 0.80, 0], [TREE_B, 21.9, 24.8, 0.74, 2.4], [TREE_A, 27.6, 23.8, 0.88, 1.4], [TREE_B, 31, 24.4, 0.85, 0],
+     [BUSH, 3.9, 22.6, 0.8, 1], [BUSH, 12.2, 22.4, 0.85, 2.2], [BUSH, 20.2, 22.6, 0.8, 0], [ROCKS, 7.8, 23.0, 0.5, 0.6], [ROCKS, 16.2, 23.2, 0.45, 2]], 41).forEach(layer(mid, SLOW.mid, hill));
     ribbon(mid, L.t0 * lie - 0.25, L.t1 * lie + 0.25, 16.4, 27.2, 32, 0.42, hill, (t, r) => 26.4 + 0.5 * noise(t * 9, 35, 1) - r, midMat);
     /* plane 3: the village on its own hills */
     const down = (t, r) => 0.10 + 1.7 * Math.max(noise(t * 6.5, 51, r * 0.12) + 0.30, 0) * smooth(clamp((r - 31) / 4, 0, 1)), lv = 1 - SLOW.vil, H1 = HOUSE(0), H2 = HOUSE(1, true), H3 = HOUSE(2);
-    [[H1, -3.1, 34.0, 1.10, 0.40], [H2, -0.6, 36.5, 1.05, -0.2], [H3, 2.0, 35, 1.0, 0.3], [H1, 6.1, 36, 1.0, -0.2], [H2, 10.0, 35.5, 1.0, 0.3], [H3, 14.1, 36, 1.0, -0.3], [H1, 18.0, 35, 1.0, 0.2],
-     [MILL, 23.0, 35.0, 1.25, 0.12], [H3, 25.6, 36.0, 1.0, -0.35], [H2, 29.5, 35, 1.0, -0.4], [TREE_A, -4.8, 38, 0.8, 0], [TREE_B, 24.4, 38.5, 0.72, 2], [TREE_A, 8.1, 38, 0.8, 1], [TREE_B, 16, 38, 0.8, 1], [BUSH, -1.9, 33, 0.8, 0], [BUSH, 26.9, 33, 0.9, 1]].forEach(layer(vil, SLOW.vil, down));
+    along([[H1, -3.1, 34.0, 1.10, 0.40], [H2, -0.6, 36.5, 1.05, -0.2], [H3, 2.0, 35, 1.0, 0.3], [H1, 6.1, 36, 1.0, -0.2], [H2, 10.0, 35.5, 1.0, 0.3], [H3, 14.1, 36, 1.0, -0.3], [H1, 18.0, 35, 1.0, 0.2],
+     [MILL, 23.0, 35.0, 1.25, 0.12], [H3, 25.6, 36.0, 1.0, -0.35], [H2, 29.5, 35, 1.0, -0.4], [TREE_A, -4.8, 38, 0.8, 0], [TREE_B, 24.4, 38.5, 0.72, 2], [TREE_A, 8.1, 38, 0.8, 1], [TREE_B, 16, 38, 0.8, 1], [BUSH, -1.9, 33, 0.8, 0], [BUSH, 26.9, 33, 0.9, 1]], 37).forEach(layer(vil, SLOW.vil, down));
     ribbon(vil, L.t0 * lv - 0.3, L.t1 * lv + 0.3, 24.6, 41, 32, 0.55, down, (t, r) => 40 - r, midMat);
     /* right in front of the lens: out of focus tufts that rush past */
-    const fs = 1 - SLOW.fore; if (!pt) [[X(1.2), 6.0, 1.32, 0], [X(3.0), 6.2, 1.25, 1], [X(5.2), 5.9, 1.36, 3]].forEach(([x, r, s, i]) => place(fore, TUFT, x * fs, r, s, i * 1.3));
+    const fs = 1 - SLOW.fore; if (!pt) along([[X(1.2), 6.0, 1.32, 0], [X(3.0), 6.2, 1.25, 1], [X(5.2), 5.9, 1.36, 3]], X(6), 0).forEach(([x, r, s, i]) => place(fore, TUFT, x * fs, r, s, i * 1.3));
     /* in front of the path: the caterpillar slips behind these */
     L.fore.forEach(([x, r, s, kind], i) => place(near, kind ? ROCKS : BUSH, x, r, s, i * 1.7));
     /* plane 4: mountains */
     const fl = 1 - SLOW.far, m = pt ? 1.0 : 1.3;
-    [[ISLAND, -3.2, 44, 1.10, -0.10], [SNOW, 3.8, 54, 1.25, 0.25], [ISLAND, 10.4, 50, 1.25, 0.4], [SNOW, 17.0, 54, 1.25, -0.3], [FALLS, 24.6, 43, 1.0, -0.05], [SNOW, 30.5, 55, 1.15, 0.2]].forEach(([c, x, r, s, ry]) => place(far, c, x * fl, r, s * m, ry));
+    along([[ISLAND, -3.2, 44, 1.10, -0.10], [SNOW, 3.8, 54, 1.25, 0.25], [ISLAND, 10.4, 50, 1.25, 0.4], [SNOW, 17.0, 54, 1.25, -0.3], [FALLS, 24.6, 43, 1.0, -0.05], [SNOW, 30.5, 55, 1.15, 0.2]], 41).forEach(([c, x, r, s, ry]) => place(far, c, x * fl, r, s * m, ry));
     ribbon(far, L.t0 * fl - 0.35, L.t1 * fl + 0.35, 37, 84, 30, 1.3, (t, r) => 0.08 + 1.1 * Math.max(noise(t * 7, 71, r * 0.07) + 0.15, 0) * smooth(clamp((r - 42) / 8, 0, 1)), () => 1, plainMat, 4);
     /* clouds */
-    [[CLOUD_A, X(-0.75), 17.5, 0.72, 7.0], [CLOUD_B, X(0.62), 21, 0.85, 9.4], [CLOUD_A, X(1.62), 17, pt ? 0.42 : 0.62, 6.3], [CLOUD_B, X(2.5), 20, 0.8, 9.0], [CLOUD_B, X(3.32), 17, pt ? 0.45 : 0.7, 6.9], [CLOUD_A, X(4.4), 21, 0.8, 9.4], [CLOUD_A, X(5.9), 17.5, 0.75, 7.2]].forEach(([c, x, r, s, y], i) => {
+    along([[CLOUD_A, X(-0.75), 17.5, 0.72, 7.0], [CLOUD_B, X(0.62), 21, 0.85, 9.4], [CLOUD_A, X(1.62), 17, pt ? 0.42 : 0.62, 6.3], [CLOUD_B, X(2.5), 20, 0.8, 9.0], [CLOUD_B, X(3.32), 17, pt ? 0.45 : 0.7, 6.9], [CLOUD_A, X(4.4), 21, 0.8, 9.4], [CLOUD_A, X(5.9), 17.5, 0.75, 7.2]], X(7.4)).forEach(([c, x, r, s, y], i) => {
       const o = place(sky, c, x, r, s, 0, y); ticks.push(t => { o.position.y = y + Math.sin(t * 0.5 + i * 1.7) * 0.10; o.rotation.z = Math.sin(t * 0.4 + i) * 0.03; }); });
 
     /* meadow */
@@ -422,7 +432,7 @@ export function makeScenery(lite) {
     ribbon(near, T0, T1, pt ? 4.6 : 7.4, 18.8, pt ? 52 : 42, 0.27, (t, r) => 0.03 + 0.05 * (1 + noise(t * 14, 0, r * 0.9)), (t, r) => back(t) - r, meadowMat);
 
     /* blades: thin everywhere, thick clumps on the viewer's side of the path */
-    const R = rng(77), at = [], sh = [], n = lite ? 9500 : 19000, bed = pt ? 7.5 : 4.2;
+    const R = rng(77), at = [], sh = [], n = (lite ? 3800 : 6400) * (T1 - T0), bed = pt ? 7.5 : 4.2;
     for (let i = 0; i < n * 3 && at.length < n * 4; i++) {
       const t = lerp(T0, T1, R()), pr = L.path(t), v = R(), r = pr - bed + v * (bed + 2.6), clump = noise(t * 9, 0, 11) * 0.65 + noise(t * 26, r * 0.8, 3) * 0.5, fore = r < pr - 0.25;
       if (r > edge(t) - 0.15) continue;
@@ -432,13 +442,18 @@ export function makeScenery(lite) {
     }
     const b = new THREE.InstancedBufferGeometry(), q = 4, bp = [], bi = []; for (let i = 0; i < q; i++) { const y = i / q, w = 1 - 0.55 * y * y; bp.push(-w, y, 0, w, y, 0); } bp.push(0, 1, 0);
     for (let i = 0; i < q - 1; i++) { const a = i * 2; bi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } bi.push(q * 2 - 2, q * 2 - 1, q * 2);
-    b.setAttribute("position", new THREE.Float32BufferAttribute(bp, 3)); b.setIndex(bi); b.setAttribute("at", new THREE.InstancedBufferAttribute(new Float32Array(at), 4)); b.setAttribute("sh", new THREE.InstancedBufferAttribute(new Float32Array(sh), 3)); b.instanceCount = at.length / 4;
-    const bm = new THREE.Mesh(b, bladeMat); bm.frustumCulled = false; near.add(bm);
+    b.setAttribute("position", new THREE.Float32BufferAttribute(bp, 3)); b.setIndex(bi);
+    const parts = Math.max(Math.round((T1 - T0) / 0.4), 1), w = (T1 - T0) / parts, bins = Array.from({ length: parts }, () => [[], []]);
+    for (let i = 0; i * 4 < at.length; i++) { const o = bins[clamp(Math.floor((Math.atan2(at[i * 4], -at[i * 4 + 1]) - T0 + (Math.atan2(at[i * 4], -at[i * 4 + 1]) < T0 ? Math.PI * 2 : 0)) / w), 0, parts - 1)]; o[0].push(...at.slice(i * 4, i * 4 + 4)); o[1].push(...sh.slice(i * 3, i * 3 + 3)); }
+    bins.forEach(([a, s], i) => {
+      const g = new THREE.InstancedBufferGeometry(); g.index = b.index; g.setAttribute("position", b.attributes.position); g.setAttribute("at", new THREE.InstancedBufferAttribute(new Float32Array(a), 4)); g.setAttribute("sh", new THREE.InstancedBufferAttribute(new Float32Array(s), 3)); g.instanceCount = a.length / 4;
+      const m = new THREE.Mesh(g, bladeMat); m.frustumCulled = false; watch(m, near, T0 + (i + 0.5) * w, w / 2 + 0.05 + reach(L.path(0) - bed - 1)); near.add(m);
+    });
 
-    const fp = [], fr = []; for (let i = 0; i < (lite ? 45 : 90); i++) { const t = lerp(T0, T1, R()), r = L.path(t) - 2.2 + 5.5 * R(); fp.push(r * Math.sin(t), 0.45 + 1.7 * R() * R(), -r * Math.cos(t)); fr.push(R(), R(), R(), R()); }
+    const fp = [], fr = []; for (let i = 0; i < (lite ? 18 : 30) * (T1 - T0); i++) { const t = lerp(T0, T1, R()), r = L.path(t) - 2.2 + 5.5 * R(); fp.push(r * Math.sin(t), 0.45 + 1.7 * R() * R(), -r * Math.cos(t)); fr.push(R(), R(), R(), R()); }
     const fg = new THREE.BufferGeometry(); fg.setAttribute("position", new THREE.Float32BufferAttribute(fp, 3)); fg.setAttribute("rnd", new THREE.Float32BufferAttribute(fr, 4)); const fm = new THREE.Points(fg, flyMat); fm.frustumCulled = false; fm.renderOrder = 4; near.add(fm);
     p.getWorldPosition(shared.poolPos.value);
   }
-  function update(now, pan) { shared.time.value = now / 1000 % 1000; mid.rotation.y = -pan * SLOW.mid; vil.rotation.y = -pan * SLOW.vil; fore.rotation.y = -pan * SLOW.fore; far.rotation.y = -pan * SLOW.far; sky.rotation.y = -pan * SLOW.sky; ticks.forEach(f => f(now / 1000)); }
+  function update(now, pan) { shared.time.value = now / 1000 % 1000; mid.rotation.y = -pan * SLOW.mid; vil.rotation.y = -pan * SLOW.vil; fore.rotation.y = -pan * SLOW.fore; far.rotation.y = -pan * SLOW.far; sky.rotation.y = -pan * SLOW.sky; ticks.forEach(f => f(now / 1000)); for (const s of seen) s.o.visible = Math.abs(s.a - pan * s.k) < s.half; }
   return { near, mid, vil, far, sky, fore, build, update, windows, tuft: tuftMat, uniforms: shared };
 }

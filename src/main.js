@@ -6,11 +6,11 @@ import { FOG, makeScenery } from "./scene/scenery.js";
 import { TRICKS, wings } from "./scene/tricks.js";
 import { makeLens } from "./scene/lens.js";
 import { applyLight, backdrop, pickLight } from "./scene/light.js";
-import { CASES } from "./projects.js";
-import { caseFormats, caseName, lang, setLang, t as text, translatePage, typeName } from "./i18n.js";
+import { CASES, REEL } from "./projects.js";
+import { caseName, caseTitle, lang, setLang, t as text, translatePage } from "./i18n.js";
 import { makeFilter } from "./filter.js";
 
-const N = CASES.length, ROWS = 2, COLS = N / ROWS, $ = id => document.getElementById(id);
+const ROWS = 2, COLS = Math.ceil(CASES.length / ROWS), REEL_I = CASES.length, item = i => i === REEL_I ? REEL : CASES[i], $ = id => document.getElementById(id);
 const canvas = $("c"), device = $("device"), lite = matchMedia("(pointer: coarse)").matches || innerWidth <= 520;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -44,29 +44,37 @@ const lens = renderer && makeLens(renderer, scene, camera, sun, world.uniforms, 
   { objects: [world.fore], blur: 0.0110, scale: 0.4, shadow: 0, front: true },
 ], backdrop);
 
-/* ---------------------------------------------------------------- project cards */
-const CW = 3.4, CH = CW * 336 / 512;
-function cardTexture(c, on) {
-  const cv = document.createElement("canvas"); cv.width = 1024; cv.height = 672; const g = cv.getContext("2d");
-  g.fillStyle = "#fff"; g.fillRect(0, 0, 1024, 672);
-  g.fillStyle = on ? "#111" : "#efefec"; g.fillRect(0, 0, 1024, 576);
-  g.textBaseline = "middle"; g.textAlign = "center"; g.fillStyle = on ? "#fff" : "#7a7a75"; g.font = "400 44px 'Inter Tight Variable', Arial"; g.fillText(caseName(c), 512, 288);
-  g.textAlign = "left"; g.fillStyle = "#111"; g.font = "500 50px 'Inter Tight Variable', Arial"; g.fillText(caseName(c), 22, 626);
-  g.textAlign = "right"; g.fillStyle = "#6f6f6a"; g.font = "400 42px 'Inter Tight Variable', Arial"; g.fillText(caseFormats(c), 1002, 626);
-  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
-}
+/* ---------------------------------------------------------------- project cards and the showreel in front of them */
+const CW = 3.4, CH = CW * 336 / 512, ROW = 2.55, GAP = 0.6, PX = 1024 / CW, BAR = 96, PIC = lite ? 0.75 : 1;      // PX: canvas pixels in a unit of the scene, BAR: caption strip
+const REEL_H = ROW + CH, REEL_W = (REEL_H * PX - BAR) * 16 / 9 / PX;                                       // as tall as both rows, the picture is 16:9
 let cards = [];
-function makeCards() {
-  cards = CASES.map((c, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshBasicMaterial());
-    m.userData = { i, off: null, on: null, shown: true, s: 1, a: 0, y: 0, a1: 0, y1: 0 }; m.castShadow = true; scene.add(m); return m; }); captions();
+function paint(m) {
+  const u = m.userData, c = item(u.i), g = u.g, W = u.w * PX, H = u.h * PX, h = H - BAR, y = h + BAR / 2 + 2; g.setTransform(u.k, 0, 0, u.k, 0, 0);
+  g.fillStyle = u.lit ? "#111" : "#fff"; g.fillRect(0, 0, W, H);
+  g.fillStyle = u.i === REEL_I ? "#111" : "#efefec"; g.fillRect(0, 0, W, h);
+  if (u.img) { const s = Math.max(W / u.img.width, h / u.img.height), w = W / s, t = h / s; g.drawImage(u.img, (u.img.width - w) / 2, (u.img.height - t) / 2, w, t, 0, 0, W, h); }
+  if (u.i === REEL_I) {                                                       // play button
+    const r = W * 0.075, x = W / 2, v = h / 2; g.beginPath(); g.arc(x, v, r, 0, 7); g.lineWidth = 5; g.strokeStyle = g.fillStyle = "#fff"; if (u.lit) g.fill(); g.stroke();
+    g.fillStyle = u.lit ? "#111" : "#fff"; g.beginPath(); g.moveTo(x - r * 0.26, v - r * 0.40); g.lineTo(x + r * 0.44, v); g.lineTo(x - r * 0.26, v + r * 0.40); g.fill();
+  }
+  g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = u.lit ? "#fff" : "#111"; g.font = "500 50px 'Inter Tight Variable', Arial"; g.fillText(caseName(c), 22, y);
+  g.textAlign = "right"; g.fillStyle = u.lit ? "#b9b9b4" : "#6f6f6a"; g.font = "400 42px 'Inter Tight Variable', Arial"; g.fillText(caseTitle(c), W - 22, y);
+  m.material.map.needsUpdate = true;
 }
-/* names and formats are painted into the textures: again after every change of language */
-function captions() {
-  for (const m of cards) { const u = m.userData; if (u.on) { u.on.dispose(); u.off.dispose(); } u.off = cardTexture(CASES[u.i], false); u.on = cardTexture(CASES[u.i], true); m.material.map = u.i === S.lit ? u.on : u.off; }
+function sizeCard(m, w, h) {
+  const u = m.userData, cv = document.createElement("canvas"); u.w = w; u.h = h; u.k = PIC * Math.min(1, 1600 / (w * PX)); cv.width = Math.round(w * PX * u.k); cv.height = Math.round(h * PX * u.k); u.g = cv.getContext("2d");
+  const t = new THREE.CanvasTexture(cv), geo = new THREE.PlaneGeometry(w, h, u.i === REEL_I ? 24 : 1, 1), p = geo.attributes.position; t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+  if (u.i === REEL_I) for (let i = 0; i < p.count; i++) { const a = p.getX(i) / R; p.setXYZ(i, R * Math.sin(a), p.getY(i), R * (1 - Math.cos(a))); }      // the wide showreel follows the curve of the wall
+  if (m.material.map) m.material.map.dispose(); m.geometry.dispose(); m.geometry = geo; m.material.map = t; paint(m);
+}
+function makeCards() {
+  cards = [...CASES, REEL].map((c, i) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshBasicMaterial()), u = m.userData = { i, lit: false, img: null, shown: true, s: 1, a: 0, y: 0, a1: 0, y1: 0 }; m.castShadow = true; scene.add(m); sizeCard(m, CW, CH);
+    if (c.poster) { const img = new Image(); img.onload = () => { u.img = img; paint(m); }; img.src = c.poster; } return m; });
 }
 
 /* ---------------------------------------------------------------- layout: the curved wall */
-const R = 15, L = {}, S = { pan: 0, panT: 0, lo: 0, hi: 0, hover: -1, tap: -1, tapPan: 0, lit: -2, nx: 0, ny: 0, inside: false, mouse: false, px: 0, py: 0 };
+const R = 15, L = {}, S = { pan: 0, panT: 0, lo: 0, hi: 0, hover: -1, tap: -1, tapPan: 0, nx: 0, ny: 0, inside: false, mouse: false, px: 0, py: 0 };
 const portrait = () => device.clientWidth < device.clientHeight * 0.8;
 const X = c => c * 4;                                                 // even step, no gaps between the columns
 let type = "";                                                       // chosen project type, "" = all
@@ -80,34 +88,37 @@ function layout(keep) {
   const low = pt ? H * 0.23 : H * 0.125, high = pt ? H * 0.17 : H * 0.165, A = 1 - 2 * low / H, T = 1 - 2 * high / H, k = tf();
   L.d = Math.max((6.76 / k + 2.7 * A) / (A + T), pt ? 5.1 / (2 * camera.aspect * k) : 0); L.ty = A * k * (L.d - 2.7) - 0.06;
   L.hv = Math.atan(k * L.d * camera.aspect / 17);
+  if (L.wide !== !pt) { L.wide = !pt; sizeCard(cards[REEL_I], pt ? CW : REEL_W, REEL_H); }                 // phone: one column wide
+  L.reel = pt ? X(-1) : X(0) - CW / 2 - GAP - REEL_W / 2; L.view = [k * camera.aspect, L.d - R];
   [L.lo, L.hi] = range(COLS); arrange(true);
   L.t0 = L.lo - L.hv - 0.35; L.t1 = L.hi + L.hv + 0.35;
-  L.fore = [[L.X(0.6), 0.64], [L.X(2.5), 0.58, 1], [L.X(3.45), 0.70], [L.X(4.5), 0.52, 1]].map(([x, s, kind]) => [x, L.path(x / R) - 1.35, s, kind]);
-  S.pan = S.panT = lerp(S.lo, S.hi, f); S.hover = S.tap = -1; S.lit = -2;
+  L.fore = [-5, 0, 5, 10].flatMap(c => [[L.X(c + 0.6), 0.64], [L.X(c + 2.5), 0.58, 1], [L.X(c + 3.45), 0.70], [L.X(c + 4.5), 0.52, 1]]).filter(([x]) => x > L.t0 * R && x < L.t1 * R).map(([x, s, kind]) => [x, L.path(x / R) - 1.35, s, kind]);
+  S.pan = S.panT = lerp(S.lo, S.hi, f); S.hover = S.tap = -1;
   world.build(L); W.t = goal(); W.u = -1; trailPoint(W.t, W.C); W.dir = 1; heading(W.t, 1, W.h);
   hint();
 }
 const hint = () => { $("hint").textContent = text(L.pt ? "hintPhone" : "hintWide"); };
 /* how far the wall can be scrolled when it is `cols` columns long */
 function range(cols) {
-  if (L.pt) return [X(0) / R, X(cols - 1) / R];
-  const a = (X(0) - 6.4) / R + L.hv, b = (X(cols - 1) + 7.6) / R - L.hv; return [Math.min(a, (a + b) / 2), Math.max(b, (a + b) / 2)];
+  if (L.pt) return [L.reel / R, X(cols - 1) / R];
+  const a = (L.reel - REEL_W / 2 - 3.2) / R + L.hv, b = (X(cols - 1) + 7.6) / R - L.hv; return [Math.min(a, (a + b) / 2), Math.max(b, (a + b) / 2)];
 }
 /* projects of the chosen type close ranks from the left, the rest shrink away; the location stays as it is */
 function arrange(now) {
+  { const u = cards[REEL_I].userData; u.a = u.a1 = L.reel / R; u.y = u.y1 = 3.0 + ROW / 2; }                 // the showreel stays whatever type is chosen
   const list = CASES.map((_, i) => i).filter(i => !type || CASES[i].type === type), cols = Math.max(Math.ceil(list.length / ROWS), 1);
   for (const m of cards) {
-    const u = m.userData, j = list.indexOf(u.i), was = u.shown; u.shown = j >= 0;
-    if (u.shown) { u.a1 = X(Math.floor(j / ROWS)) / R; u.y1 = 3.0 + (ROWS - 1 - j % ROWS) * 2.55; if (now || !was && u.s < 0.05) { u.a = u.a1; u.y = u.y1; } }
+    if (m.userData.i === REEL_I) continue; const u = m.userData, j = list.indexOf(u.i), was = u.shown; u.shown = j >= 0;
+    if (u.shown) { u.a1 = X(Math.floor(j / ROWS)) / R; u.y1 = 3.0 + (ROWS - 1 - j % ROWS) * ROW; if (now || !was && u.s < 0.05) { u.a = u.a1; u.y = u.y1; } }
     if (now) u.s = u.shown ? 1 : 0;
   }
-  L.stops = Array.from({ length: cols }, (_, c) => X(c) / R); [S.lo, S.hi] = range(cols); flow(0);
+  L.stops = [L.reel / R, ...Array.from({ length: cols }, (_, c) => X(c) / R)]; [S.lo, S.hi] = range(cols); flow(0);
 }
 function flow(dt) {
   const k = reduce.matches ? 1 : 1 - Math.exp(-dt * 8);
   for (const m of cards) {
     const u = m.userData; u.a = lerp(u.a, u.a1, k); u.y = lerp(u.y, u.y1, k); u.s = lerp(u.s, u.shown ? 1 : 0, k);
-    const r = R - Math.min(Math.abs(u.a - u.a1) * 2, 0.02 * (u.i + 1));                       // cards that pass each other don't touch
+    const r = R - Math.min(Math.abs(u.a - u.a1) * 2, u.i === REEL_I ? 0 : 0.02 * (u.i + 1));                       // cards that pass each other don't touch
     m.position.set(r * Math.sin(u.a), u.y, -r * Math.cos(u.a)); m.rotation.set(0, -u.a, 0); m.scale.setScalar(Math.max(u.s, 0.001)); m.visible = u.s > 0.02;
   }
 }
@@ -179,14 +190,19 @@ function shoot(dt) {
 function light(now) {
   if (S.tap >= 0 && Math.abs(S.pan - S.tapPan) > 0.2) S.tap = -1;
   const pick = S.hover >= 0 ? S.hover : S.tap; canvas.style.cursor = S.hover >= 0 || S.overCat ? "pointer" : "";
-  if (pick === S.lit) return; S.lit = pick;
-  cards.forEach(m => { m.material.map = m.userData.i === pick ? m.userData.on : m.userData.off; });
-  const bar = S.tap >= 0; $("pick").hidden = !bar; $("hint").hidden = bar; if (bar) { $("pn").textContent = caseName(CASES[S.tap]); $("pk").textContent = caseFormats(CASES[S.tap]); }
+  if (pick === S.pick) return; S.pick = pick;
+  for (const m of cards) { const u = m.userData, on = u.i === pick; if (u.lit !== on) { u.lit = on; paint(m); } }
+  const bar = S.tap >= 0; $("pick").hidden = !bar; $("hint").hidden = bar; if (bar) { $("pn").textContent = caseName(item(S.tap)); $("pk").textContent = caseTitle(item(S.tap)); }
 }
 function sheet(i) {
-  $("sheet").classList.toggle("open", i >= 0);
-  if (i >= 0) { const c = CASES[i]; $("sfilm").textContent = text("film")(caseName(c)); $("snm").textContent = caseName(c); $("skd").textContent = typeName(c.type) + " · " + caseFormats(c); $("close").focus(); }
+  const v = $("svideo"), note = $("snote"); $("sheet").classList.toggle("open", i >= 0); v.pause(); v.removeAttribute("src"); v.removeAttribute("poster"); v.load(); if (i < 0) return;
+  const c = item(i); $("snm").textContent = caseName(c); $("skd").textContent = caseTitle(c); v.hidden = !c.url; note.hidden = !!c.url; note.textContent = text("soon");
+  if (c.url) { if (c.poster) v.poster = c.poster; v.src = c.url; v.play().catch(() => {}); } $("close").focus();           // where autoplay is not allowed, the poster and the controls stay
 }
+$("svideo").addEventListener("error", () => {
+  const v = $("svideo"), note = $("snote"), a = document.createElement("a"); if (!v.getAttribute("src")) return;
+  a.href = v.src; a.target = "_blank"; a.rel = "noopener"; a.textContent = text("broken"); note.replaceChildren(a); v.hidden = true; note.hidden = false;
+});
 
 /* ---------------------------------------------------------------- input */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let drag = null;
@@ -221,7 +237,7 @@ const filter = makeFilter($("filter"), pickType);
 function language() {
   translatePage(); filter.texts(); for (const b of document.querySelectorAll("[data-lang]")) b.setAttribute("aria-pressed", b.dataset.lang === lang);
   if (!renderer) { $("hint").textContent = text("noWebgl"); return; } if (!cards.length) return;
-  hint(); S.tap = -1; loadFont().then(captions);
+  hint(); S.tap = -1; loadFont().then(() => cards.forEach(paint));
 }
 for (const b of document.querySelectorAll("[data-lang]")) b.addEventListener("click", () => { if (b.dataset.lang !== lang) { setLang(b.dataset.lang); language(); } });
 language();

@@ -10,7 +10,8 @@ npm run preview  # serve dist/ locally
 ```
 
 - `index.html`, `src/styles.css`: page shell.
-- `src/projects.js`: the list of projects on the wall, with formats and type.
+- `src/projects.js`: the showreel and the films on the wall: name, poster, video file and type.
+- `public/posters/`: tile pictures, WebP 1024 x 576. The videos are not in this repository: they are in the public Selectel bucket `labportfolio`.
 - `src/i18n.js`: all site texts in English and Russian. The language comes from `?lang=ru`, the last choice or the browser.
 - `src/filter.js`: the type slider (All, Full AI, Hybrid VFX, Hybrid AI).
 - `src/main.js`: layout, scroll, camera, input, draw loop. With `#shot` in the URL the loop is off and `window.lab.frame(now, dt)` draws one frame, for screenshots.
