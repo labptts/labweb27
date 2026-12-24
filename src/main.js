@@ -57,6 +57,7 @@ function paint(m) {
     const r = W * 0.075, x = W / 2, v = h / 2; g.beginPath(); g.arc(x, v, r, 0, 7); g.lineWidth = 5; g.strokeStyle = g.fillStyle = "#fff"; if (u.lit) g.fill(); g.stroke();
     g.fillStyle = u.lit ? "#111" : "#fff"; g.beginPath(); g.moveTo(x - r * 0.26, v - r * 0.40); g.lineTo(x + r * 0.44, v); g.lineTo(x - r * 0.26, v + r * 0.40); g.fill();
   }
+  if (c.locked) { g.textBaseline = "middle"; g.textAlign = "center"; g.fillStyle = "#fff"; g.font = "500 150px 'Inter Tight Variable', Arial"; g.fillText("NDA", W / 2, h / 2 + 6); }
   g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = u.lit ? "#fff" : "#111"; g.font = "500 50px 'Inter Tight Variable', Arial"; g.fillText(caseName(c), 22, y);
   g.textAlign = "right"; g.fillStyle = u.lit ? "#b9b9b4" : "#6f6f6a"; g.font = "400 42px 'Inter Tight Variable', Arial"; g.fillText(caseTitle(c), W - 22, y);
   m.material.map.needsUpdate = true;
@@ -189,12 +190,13 @@ function shoot(dt) {
 }
 function light(now) {
   if (S.tap >= 0 && Math.abs(S.pan - S.tapPan) > 0.2) S.tap = -1;
-  const pick = S.hover >= 0 ? S.hover : S.tap; canvas.style.cursor = S.hover >= 0 || S.overCat ? "pointer" : "";
+  const pick = S.hover >= 0 ? S.hover : S.tap; canvas.style.cursor = S.hover >= 0 && !item(S.hover).locked || S.overCat ? "pointer" : "";
   if (pick === S.pick) return; S.pick = pick;
   for (const m of cards) { const u = m.userData, on = u.i === pick; if (u.lit !== on) { u.lit = on; paint(m); } }
-  const bar = S.tap >= 0; $("pick").hidden = !bar; $("hint").hidden = bar; if (bar) { $("pn").textContent = caseName(item(S.tap)); $("pk").textContent = caseTitle(item(S.tap)); }
+  const bar = S.tap >= 0; $("pick").hidden = !bar; $("hint").hidden = bar; if (bar) { $("pn").textContent = caseName(item(S.tap)); $("pk").textContent = caseTitle(item(S.tap)); $("popen").hidden = !!item(S.tap).locked; }
 }
 function sheet(i) {
+  if (i >= 0 && item(i).locked) return;                                       // under NDA: nothing to open
   const v = $("svideo"), note = $("snote"); $("sheet").classList.toggle("open", i >= 0); v.pause(); v.removeAttribute("src"); v.removeAttribute("poster"); v.load(); if (i < 0) return;
   const c = item(i); $("snm").textContent = caseName(c); $("skd").textContent = caseTitle(c); v.hidden = !c.url; note.hidden = !!c.url; note.textContent = text("soon");
   if (c.url) { if (c.poster) v.poster = c.poster; v.src = c.url; v.play().catch(() => {}); } $("close").focus();           // where autoplay is not allowed, the poster and the controls stay
