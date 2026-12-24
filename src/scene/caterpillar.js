@@ -80,6 +80,10 @@ export function updateBody(tail, s) {
   return p;
 }
 
+/* Soft edges for shell fur: colour goes out multiplied by alpha and is both blended and turned into MSAA coverage,
+   so the shader writes the square root of alpha to get it once and not twice. `transparent` only puts fur after everything solid, far to near. */
+export const SOFT = { transparent: true, alphaToCoverage: true, extensions: { derivatives: true }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
+
 /* ---------------------------------------------------------------- shell fur */
 export const furUniforms = {
   furLen: { value: 0.26 }, density: { value: 95.0 },
@@ -88,7 +92,7 @@ export const furUniforms = {
   lit: { value: new THREE.Vector3(1, 1, 1) }, shade: { value: new THREE.Vector3(1, 1, 1) }, rimCol: { value: new THREE.Vector3() },
 };
 const furMat = new THREE.ShaderMaterial({
-  uniforms: furUniforms,
+  ...SOFT, uniforms: furUniforms,
   vertexShader: `
     attribute float shell;
     uniform float furLen; uniform vec3 sway;
@@ -106,15 +110,20 @@ const furMat = new THREE.ShaderMaterial({
     uniform float density; uniform vec3 lightDir, rootCol, tipCol, lit, shade, rimCol;
     varying vec2 vUv; varying float vShell; varying vec3 vN; varying vec3 vView;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float tufts(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
     void main() {
       vec2 g = vUv * density; vec2 id = floor(g);
-      float rnd = hash(id), rnd2 = hash(id + 17.3);
+      float rnd = hash(id), rnd2 = hash(id + 17.3), alpha = 1.0;
+      float px = length(fwidth(g)), far = smoothstep(0.9, 2.6, px);       // strands per pixel: strands thinner than a pixel melt into an even coat instead of flickering
       vec2 f = fract(g) - 0.5 - (vec2(rnd2, hash(id + 5.1)) - 0.5) * 0.45;
-      float len = 0.55 + 0.45 * rnd;                              // every strand has its own length
+      float tuft = tufts(g * vec2(0.52, 0.40));                    // locks of several strands: wide enough to stay still on screen
+      float len = 0.42 + 0.58 * mix(rnd, tuft, 0.35 + 0.5 * far);  // every strand has its own length
       if (vShell > 0.02) {
-        if (vShell > len) discard;
-        float thick = 0.66 * (1.0 - 0.62 * vShell / len);
-        if (length(f) > thick) discard;
+        float k = vShell / len; if (k > 1.0) discard;
+        float thick = 0.70 * (1.0 - 0.62 * k), w = clamp(px * 0.45, 0.05, 0.40);
+        alpha = 1.0 - smoothstep(thick - w, thick + w, length(f));
+        alpha = mix(alpha, clamp(2.6 * thick * thick, 0.0, 1.0), far) * (1.0 - smoothstep(0.78, 1.0, k));       // the tip fades out
+        if (alpha < 0.02) discard;
       }
       vec3 n = normalize(vN);
       vec3 l = normalize((viewMatrix * vec4(lightDir, 0.0)).xyz);
@@ -122,11 +131,11 @@ const furMat = new THREE.ShaderMaterial({
       float h = vShell / len;
       vec3 col = mix(rootCol, tipCol, pow(h, 0.55));
       col *= 0.60 + 0.48 * wrap;
-      col *= 0.90 + 0.20 * rnd2;
+      col *= 0.90 + 0.20 * mix(rnd2, 0.5, far); col *= 0.86 + 0.28 * tuft;
       float rim = pow(1.0 - max(dot(n, vView), 0.0), 3.0);
       col += tipCol * rim * 0.22 * h;
       col *= mix(shade, lit, smoothstep(0.25, 0.85, wrap)); col += rimCol * rim * h * smoothstep(0.35, 0.8, wrap);
-      gl_FragColor = vec4(col, 1.0);
+      alpha = sqrt(alpha); gl_FragColor = vec4(col * alpha, alpha);
     }`,
 });
 let fur = null;
@@ -141,7 +150,7 @@ export function makeFur(count) {
   for (let i = 0; i < count; i++) sh[i] = i / (count - 1);
   g.setAttribute("shell", new THREE.InstancedBufferAttribute(sh, 1));
   g.instanceCount = count;
-  fur = new THREE.Mesh(g, furMat); fur.frustumCulled = false; cat.add(fur);
+  fur = new THREE.Mesh(g, furMat); fur.frustumCulled = false; fur.renderOrder = 3; cat.add(fur);
 }
 
 /* ---------------------------------------------------------------- face stickers

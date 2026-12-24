@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LAB</title>
+<link rel="preconnect" href="https://750e9837-3311-4d54-a903-fd8c004b6317.selstorage.ru">
 <!-- test build: keep it out of search engines; remove at launch -->
 <meta name="robots" content="noindex, nofollow">
 </head>
@@ -11,13 +12,15 @@
 <div class="wrap" id="wrap"><div class="device" id="device">
   <canvas id="c"></canvas>
   <div class="ui">
-    <div class="top"><a class="logo" href="#">LAB</a><nav><a href="#">Work</a><a href="#">Studio</a><a href="#">Contact</a></nav></div>
+    <div class="top"><a class="logo" href="#">LAB</a><nav><a href="#" data-t="work">Work</a><a href="#" data-t="studio">Studio</a><a href="#" data-t="contact">Contact</a>
+      <span class="lang" role="group" data-t-label="language"><button type="button" data-lang="ru" lang="ru">RU</button><i>/</i><button type="button" data-lang="en" lang="en">ENG</button></span></nav></div>
     <div class="foot"><div class="hint" id="hint"></div>
-    <div class="pick" id="pick" hidden><div><div class="pn" id="pn"></div><div class="pk" id="pk"></div></div><button type="button" id="popen">Open</button></div></div>
+    <div class="pick" id="pick" hidden><div><div class="pn" id="pn"></div><div class="pk" id="pk"></div></div><button type="button" id="popen" data-t="open">Open</button></div>
+    <div class="filter" id="filter" role="radiogroup" data-t-label="types"></div></div>
   </div>
-  <div class="sheet" id="sheet" role="dialog" aria-label="Project">
-    <div class="row"><span class="logo">LAB</span><button type="button" id="close" style="min-height:44px;border-radius:999px;border:1px solid #111;background:#fff;padding:0 18px">Close</button></div>
-    <div class="film" id="sfilm"></div>
+  <div class="sheet" id="sheet" role="dialog" data-t-label="project">
+    <div class="row"><span class="logo">LAB</span><button type="button" id="close" style="min-height:44px;border-radius:999px;border:1px solid #111;background:#fff;padding:0 18px" data-t="close">Close</button></div>
+    <div class="film" id="sfilm"><video id="svideo" controls playsinline preload="metadata"></video><p id="snote" hidden></p></div>
     <div class="row"><h2 id="snm"></h2><p id="skd"></p></div>
   </div>
 </div></div>
