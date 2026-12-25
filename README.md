@@ -19,7 +19,7 @@ npm run preview  # serve dist/ locally
 - `src/scene/caterpillar.js`: body, fur, face and crawl cycle of the mascot.
 - `src/scene/scenery.js`: the location in four planes (meadow and pool; hills with trees; village; mountains and waterfall), modelled in code.
 - `src/scene/light.js`: four lights (`day`, `sunset`, `blue`, `night`) with their sky, shadows, windows and fireflies. Every visit gets the next one; `?light=night` asks for a certain one.
-- `src/scene/lens.js`: depth of field; blur sizes are set in `main.js`.
+- `src/scene/lens.js`: depth of field; blur sizes are set in `main.js`. On a weak graphics card only the scenery gets coarser (`pace` in `main.js`, current value in `data-quality` on the canvas); the project cards always keep the resolution of the screen.
 - `src/scene/tricks.js`: click animations, one entry per trick; clicks cycle through them.
 
 Three.js is pinned to 0.128.0: later versions change colour and light handling, and with them the approved look.
