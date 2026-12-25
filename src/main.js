@@ -54,9 +54,9 @@ function paint(m) {
   const u = m.userData, c = item(u.i), g = u.g, W = u.w * PX, H = u.h * PX, h = H - BAR, y = h + BAR / 2 + 2; g.setTransform(u.k, 0, 0, u.k, 0, 0);
   g.fillStyle = u.lit ? "#111" : "#fff"; g.fillRect(0, 0, W, H);
   g.fillStyle = u.i === REEL_I ? "#111" : "#efefec"; g.fillRect(0, 0, W, h);
-  if (u.img) { const s = Math.max(W / u.img.width, h / u.img.height), w = W / s, t = h / s; g.drawImage(u.img, (u.img.width - w) / 2, (u.img.height - t) / 2, w, t, 0, 0, W, h); }
-  if (u.i === REEL_I) {                                                       // play button
-    const r = W * 0.075, x = W / 2, v = h / 2; g.beginPath(); g.arc(x, v, r, 0, 7); g.lineWidth = 5; g.strokeStyle = g.fillStyle = "#fff"; if (u.lit) g.fill(); g.stroke();
+  if (u.img) { const s = Math.max(W / u.img.width, h / u.img.height), w = W / s, t = h / s; g.drawImage(u.img, (u.img.width - w) * (c.focus ?? 0.5), (u.img.height - t) / 2, w, t, 0, 0, W, h); }
+  if (u.i === REEL_I) {                                                       // play button in the corner, clear of the face
+    const r = Math.max(W * 0.055, 85), x = r * 1.7, v = h - r * 1.7; g.beginPath(); g.arc(x, v, r, 0, 7); g.lineWidth = 5; g.strokeStyle = g.fillStyle = "#fff"; if (u.lit) g.fill(); g.stroke();
     g.fillStyle = u.lit ? "#111" : "#fff"; g.beginPath(); g.moveTo(x - r * 0.26, v - r * 0.40); g.lineTo(x + r * 0.44, v); g.lineTo(x - r * 0.26, v + r * 0.40); g.fill();
   }
   if (c.locked) { g.textBaseline = "middle"; g.textAlign = "center"; g.fillStyle = "#fff"; g.font = "500 150px 'Inter Tight Variable', Arial"; g.fillText("NDA", W / 2, h / 2 + 6); }

@@ -8,8 +8,8 @@ const MEDIA = "https://750e9837-3311-4d54-a903-fd8c004b6317.selstorage.ru/";
 const film = (poster, file, name, nameRu, title, titleRu, type) => ({ poster: import.meta.env.BASE_URL + "posters/" + poster + ".webp", url: MEDIA + encodeURIComponent(file), name, nameRu, title, titleRu, type });
 const locked = (poster, name, nameRu, type) => ({ poster: import.meta.env.BASE_URL + "posters/" + poster + ".webp", url: "", locked: true, name, nameRu, type });
 
-/* to switch the showreel on, set `url` to MEDIA + "<file name>" and `poster` like in film() */
-export const REEL = { poster: "", url: "", name: "Showreel", nameRu: "Шоурил", title: "LAB", titleRu: "LAB" };
+/* focus: which part of the picture stays when the phone crops it to a tall tile, 0 = left, 1 = right */
+export const REEL = { ...film("showreel", "LAB_Showreel_26_v3_text.mp4", "Showreel", "Шоурил", "2026", "2026"), focus: 0.68 };
 
 export const CASES = [
   film("avito-bf", "LAB_Avito_BF.mp4", "Avito Goods", "Авито Товары", "Black Friday", "Чёрная пятница", "vfx"),
