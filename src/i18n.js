@@ -28,7 +28,8 @@ export let lang = firstLang();
 export const t = key => TEXT[lang][key];
 export const typeName = key => TYPES[lang][key];
 export const caseName = c => lang === "ru" ? c.nameRu : c.name;
-export const caseTitle = c => lang === "ru" ? c.titleRu : c.title;
+/* a project under NDA shows its type in place of the title */
+export const caseTitle = c => c.locked ? typeName(c.type) : lang === "ru" ? c.titleRu : c.title;
 export function setLang(next) { lang = next; try { localStorage.setItem("lab-lang", next); } catch (e) { /* storage is off */ } }
 export function translatePage() {
   document.documentElement.lang = lang;
