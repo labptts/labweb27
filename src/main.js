@@ -9,6 +9,7 @@ import { applyLight, backdrop, pickLight } from "./scene/light.js";
 import { CASES, REEL } from "./projects.js";
 import { caseName, caseTitle, lang, setLang, t as text, translatePage } from "./i18n.js";
 import { makeFilter } from "./filter.js";
+import { contactOpen, contactTexts } from "./contact.js";
 
 const ROWS = 2, COLS = Math.ceil(CASES.length / ROWS), REEL_I = CASES.length, item = i => i === REEL_I ? REEL : CASES[i], $ = id => document.getElementById(id);
 const canvas = $("c"), device = $("device"), lite = matchMedia("(pointer: coarse)").matches || innerWidth <= 520;
@@ -231,13 +232,13 @@ canvas.addEventListener("pointerup", e => {
   if (h < 0) { S.tap = -1; return; }
   if (e.pointerType === "mouse" || S.tap === h) sheet(h); else { S.tap = h; S.tapPan = S.pan; }          // touch: first tap picks, second opens
 });
-device.addEventListener("wheel", e => { if ($("sheet").classList.contains("open")) return; e.preventDefault();
+device.addEventListener("wheel", e => { if (contactOpen() || $("sheet").classList.contains("open")) return; e.preventDefault();
   const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; move(clamp(d, -160, 160) * 0.00085); }, { passive: false });
-addEventListener("keydown", e => { if (e.key === "Escape") sheet(-1); else if (e.target.closest && e.target.closest(".filter")) return; else if (!$("sheet").classList.contains("open") && (e.key === "ArrowRight" || e.key === "ArrowLeft")) move(e.key === "ArrowRight" ? 0.27 : -0.27); });
+addEventListener("keydown", e => { if (e.key === "Escape") sheet(-1); else if (e.target.closest && e.target.closest(".filter")) return; else if (!contactOpen() && !$("sheet").classList.contains("open") && (e.key === "ArrowRight" || e.key === "ArrowLeft")) move(e.key === "ArrowRight" ? 0.27 : -0.27); });
 $("close").addEventListener("click", () => sheet(-1));
 const filter = makeFilter($("filter"), pickType);
 function language() {
-  translatePage(); filter.texts(); for (const b of document.querySelectorAll("[data-lang]")) b.setAttribute("aria-pressed", b.dataset.lang === lang);
+  translatePage(); contactTexts(); filter.texts(); for (const b of document.querySelectorAll("[data-lang]")) b.setAttribute("aria-pressed", b.dataset.lang === lang);
   if (!renderer) { $("hint").textContent = text("noWebgl"); return; } if (!cards.length) return;
   hint(); S.tap = -1; loadFont().then(() => cards.forEach(paint));
 }
@@ -255,7 +256,7 @@ function frame(now, dt) {
 }
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now;
-  if (document.hidden || raw > 0.5 || $("sheet").classList.contains("open")) return;
+  if (document.hidden || raw > 0.5 || contactOpen() || $("sheet").classList.contains("open")) return;
   /* weak GPU: lower the resolution step by step instead of dropping frames; a fast one goes up to `top`, once */
   if (++seen > 40) { slow = lerp(slow, raw, 0.04); if (slow > 1 / 38 && dpr > 0.8) { dpr = top = Math.max(dpr * 0.82, 0.8); resize(); seen = 0; slow = 0; } else if (seen > 160 && slow < 1 / 54 && dpr < top) { dpr = Math.min(dpr * 1.25, top); resize(); seen = 0; slow = 0; } }
   frame(now, Math.min(raw, 0.05));

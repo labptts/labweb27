@@ -13,6 +13,7 @@ npm run preview  # serve dist/ locally
 - `src/projects.js`: the showreel and the films on the wall: name, poster, video file and type.
 - `public/posters/`: tile pictures, WebP 1024 x 576. The videos are not in this repository: they are in the public Selectel bucket `labportfolio`.
 - `src/i18n.js`: all site texts in English and Russian. The language comes from `?lang=ru`, the last choice or the browser.
+- `src/contact.js`: the contact page at `#contact`; its texts and awards are in `src/i18n.js`. `public/caterpillar.webp` is a Blender render of the mascot.
 - `src/filter.js`: the type slider (All, Full AI, Hybrid VFX, Hybrid AI).
 - `src/main.js`: layout, scroll, camera, input, draw loop. With `#shot` in the URL the loop is off and `window.lab.frame(now, dt)` draws one frame, for screenshots.
 - `src/scene/caterpillar.js`: body, fur, face and crawl cycle of the mascot.
