@@ -24,7 +24,8 @@ let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: location.hash === "#shot" }); } catch (e) { $("hint").textContent = text("noWebgl"); }
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.5, 120);
 const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(); scene.add(cat, hemi, sun, sun.target);      // colours come from light.js
-let dpr = Math.min(window.devicePixelRatio || 1, 2), top = lite ? dpr : Math.max(dpr, 1.5);      // `top`: ordinary monitors get more pixels than they have, if the graphics card keeps up
+const sharp = Math.min(window.devicePixelRatio || 1, 2), top = lite ? sharp : Math.max(sharp, 1.5);      // `top`: ordinary monitors get more pixels than they have, if the graphics card keeps up
+let dpr = sharp;
 if (renderer) {
   renderer.setPixelRatio(dpr); renderer.outputEncoding = THREE.sRGBEncoding; renderer.setClearColor(0xffffff, 1);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -37,7 +38,7 @@ bodyGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(L1 / 2, 0.9, 0), L1)
 const world = makeScenery(lite); scene.add(world.near, world.mid, world.vil, world.far, world.sky, world.fore); scene.fog = new THREE.Fog(0xffffff, FOG[0], FOG[1]);
 let mood = null; const setLight = name => { mood = applyLight(name, { renderer, scene, sun, hemi, world }); for (const m of cards) m.material.color.setScalar(mood.cards); };
 /* what is in focus and how soft each plane is */
-const lens = renderer && makeLens(renderer, scene, camera, sun, world.uniforms, () => [cat, world.near, ...cards.filter(m => m.userData.s > 0.02)], [
+const lens = renderer && makeLens(renderer, scene, camera, sun, world.uniforms, () => [cat, world.near], () => cards.filter(m => m.userData.s > 0.02), [
   { objects: [world.far], blur: 0.0085, scale: 0.5, shadow: 0 },
   { objects: [world.vil], blur: 0.0048, scale: 0.6, shadow: 34 },
   { objects: [world.sky], blur: 0.0040, scale: 0.5, shadow: 0 },
@@ -69,9 +70,15 @@ function sizeCard(m, w, h) {
   if (u.i === REEL_I) for (let i = 0; i < p.count; i++) { const a = p.getX(i) / R; p.setXYZ(i, R * Math.sin(a), p.getY(i), R * (1 - Math.cos(a))); }      // the wide showreel follows the curve of the wall
   if (m.material.map) m.material.map.dispose(); m.geometry.dispose(); m.geometry = geo; m.material.map = t; paint(m);
 }
+/* the picture on a card is taken a little sharper than the graphics card would by itself: names and small print stay crisp */
+function cardMaterial() {
+  const m = new THREE.MeshBasicMaterial();
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", "diffuseColor *= mapTexelToLinear(texture2D(map, vUv, -0.6));"); };
+  return m;
+}
 function makeCards() {
   cards = [...CASES, REEL].map((c, i) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshBasicMaterial()), u = m.userData = { i, lit: false, img: null, shown: true, s: 1, a: 0, y: 0, a1: 0, y1: 0 }; m.castShadow = true; scene.add(m); sizeCard(m, CW, CH);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), cardMaterial()), u = m.userData = { i, lit: false, img: null, shown: true, s: 1, a: 0, y: 0, a1: 0, y1: 0 }; m.castShadow = true; scene.add(m); sizeCard(m, CW, CH);
     if (c.poster) { const img = new Image(); img.onload = () => { u.img = img; paint(m); }; img.src = c.poster; } return m; });
 }
 
@@ -249,7 +256,23 @@ $("popen").addEventListener("click", () => { if (S.tap >= 0) sheet(S.tap); });
 /* ---------------------------------------------------------------- size, loop */
 function resize() { const w = device.clientWidth, h = device.clientHeight; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = portrait() ? 38 : 32; camera.updateProjectionMatrix(); lens.resize(); }
 let rt = 0; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (renderer) { resize(); layout(true); } }, 120); });
-let last = performance.now(), slow = 0, seen = 0;
+let last = performance.now();
+/* Keeps the frame rate up. A weak graphics card gets coarser scenery step by step, while the project cards keep the screen's own resolution (see lens.js).
+   If a step changes nothing, the frame rate is capped by the browser or by battery saving, so the picture goes back to full quality and stays there. */
+const Q = { q: 1, avg: 0, seen: 0, before: 0, from: 1, idle: 0, capped: false, ups: 0 };
+function quality(q, d = sharp) { Q.q = q; canvas.dataset.quality = q.toFixed(2); if (d !== dpr) { dpr = d; resize(); } lens.resize(q); Q.avg = Q.seen = 0; }
+function pace(raw) {
+  if (++Q.seen <= 20) return; Q.avg = Q.avg ? lerp(Q.avg, raw, 0.04) : raw; if (Q.seen < 90 || Q.capped) return;
+  const slow = Q.avg > 1 / 38, fast = Q.avg < 1 / 54;
+  if (slow && dpr > sharp) return quality(1);
+  if (slow) {
+    if (!Q.before) Q.from = Q.q; else if (Q.avg > Q.before * 0.93) { if (++Q.idle > 1) { Q.capped = true; return quality(Q.from); } } else { Q.idle = 0; Q.from = Q.q; }
+    if (Q.q > 0.4) { Q.before = Q.avg; quality(Math.max(Q.q * 0.8, 0.4)); } return;
+  }
+  Q.before = Q.idle = 0;
+  if (fast && Q.q < 1 && Q.ups < 2 && Q.seen > 600) { Q.ups++; quality(Math.min(Q.q * 1.25, 1)); }           // a short hiccup must not leave the scene coarse for good
+  else if (fast && Q.q === 1 && dpr < top && !Q.ups && Q.seen > 160) { Q.ups++; quality(1, top); }
+}
 function frame(now, dt) {
   if (S.mouse && S.inside && !drag) { const h = hit(); S.overCat = h === "cat"; S.hover = h === "cat" ? -1 : h; }
   light(now); flow(dt); shoot(reduce.matches ? 1 : dt); walk(now, dt); pose(now, dt); world.update(reduce.matches ? 0 : now, S.pan); lens.render(S.pan);
@@ -257,9 +280,8 @@ function frame(now, dt) {
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now;
   if (document.hidden || raw > 0.5 || contactOpen() || $("sheet").classList.contains("open")) return;
-  /* weak GPU: lower the resolution step by step instead of dropping frames; a fast one goes up to `top`, once */
-  if (++seen > 40) { slow = lerp(slow, raw, 0.04); if (slow > 1 / 38 && dpr > 0.8) { dpr = top = Math.max(dpr * 0.82, 0.8); resize(); seen = 0; slow = 0; } else if (seen > 160 && slow < 1 / 54 && dpr < top) { dpr = Math.min(dpr * 1.25, top); resize(); seen = 0; slow = 0; } }
+  pace(raw);
   frame(now, Math.min(raw, 0.05));
 }
-function start() { makeCards(); setLight(pickLight()); resize(); layout(true); if (location.hash === "#shot") window.lab = { S, W, frame, startTrick, setLight, cards }; else requestAnimationFrame(loop); }   // #shot: no loop, a test draws the frames it needs
+function start() { makeCards(); setLight(pickLight()); resize(); layout(true); if (location.hash === "#shot") window.lab = { S, W, frame, startTrick, setLight, cards, quality, pace, Q }; else requestAnimationFrame(loop); }   // #shot: no loop, a test draws the frames it needs
 if (renderer) Promise.race([fontReady, new Promise(r => setTimeout(r, 1500))]).then(start);
