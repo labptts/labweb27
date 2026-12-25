@@ -21,6 +21,30 @@ canvas:active { cursor: grabbing; }
 .logo { font-weight: 600; font-size: 16px; }
 .top nav { display: flex; align-items: center; gap: 28px; }
 [data-light="dark"] .top { color: #fff; }        /* set by light.js: the sky is dark */
+/* contact page: over the scene, under the header */
+.page { position: absolute; inset: 0; z-index: 2; overflow: auto; background: var(--paper); padding: 64px 40px 0; outline: none; overscroll-behavior: contain; }
+.page[hidden] { display: none; }
+.paged .top { position: relative; z-index: 3; color: var(--ink); }
+.paged .top::before { content: ""; position: absolute; inset: 0 -40px; background: var(--paper); z-index: -1; }
+.paged .foot { visibility: hidden; }
+.top [aria-current] { text-decoration: underline; text-underline-offset: 6px; }
+.page h1, .page h2, .page p { margin: 0; font-weight: 500; text-wrap: pretty; }
+.page h1, .bye p { font-size: clamp(34px, 4.6cqw, 88px); line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance; }
+.page h2 { font-size: 20px; }
+.intro { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 32px; padding: 32px 0 56px; }
+.intro img { width: 100%; height: auto; }
+.page .lead { margin-top: 20px; font-size: 20px; color: var(--muted); font-weight: 400; }
+.mail { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 36px; }
+.mail a, .bye a { font-size: clamp(22px, 2.4cqw, 32px); font-weight: 500; letter-spacing: -0.02em; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; padding: 6px 0; }
+.mail button { min-height: 44px; padding: 0 18px; border: 1px solid var(--ink); border-radius: 999px; background: none; }
+.mail a:hover, .bye a:hover { text-decoration-color: transparent; } .mail button:hover { background: var(--ink); color: #fff; }
+.story, .awards { border-top: 1px solid var(--ink); padding: 24px 0 72px; }
+.story { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 32px; }
+.page .story p { font-size: 20px; line-height: 1.4; font-weight: 400; max-width: 34em; }
+.awards ul { list-style: none; margin: 20px 0 0; padding: 0; }
+.awards li { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 4px 32px; padding: 18px 0; border-top: 1px solid var(--line); font-size: 17px; }
+.awards li span:first-child { font-weight: 500; } .awards li span:nth-child(2) { color: var(--muted); }
+.bye { border-top: 1px solid var(--ink); padding: 40px 0 72px; display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
 .pick { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--ink); color: #fff; border-radius: 18px; padding: 10px 10px 10px 18px; }
 .pick[hidden] { display: none; }
 .pick .pn { font-size: 20px; font-weight: 500; letter-spacing: -0.01em; } .pick .pk { color: #b9b9b4; font-size: 13px; }
@@ -61,5 +85,9 @@ canvas:active { cursor: grabbing; }
   .ui { padding: 0 20px 20px; }
   .top nav { gap: 14px; }
   .sheet { padding: 20px; }
+  .page { padding: 64px 20px 0; } .paged .top::before { inset: 0 -20px; }
+  .intro, .story, .awards li { grid-template-columns: minmax(0, 1fr); }
+  .intro { padding: 20px 0 40px; gap: 12px; } .mail { margin-top: 24px; }
+  .page .lead, .page .story p { font-size: 18px; } .story, .awards { padding-bottom: 48px; }
   .sheet h2 { font-size: 28px; }
 }

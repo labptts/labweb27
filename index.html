@@ -12,12 +12,22 @@
 <div class="wrap" id="wrap"><div class="device" id="device">
   <canvas id="c"></canvas>
   <div class="ui">
-    <div class="top"><a class="logo" href="#">LAB</a><nav><a href="#" data-t="work">Work</a><a href="#" data-t="studio">Studio</a><a href="#" data-t="contact">Contact</a>
+    <div class="top"><a class="logo" href="#">LAB</a><nav><a href="#" id="nwork" data-t="work">Work</a><a href="#contact" id="ncontact" data-t="contact">Contact</a>
       <span class="lang" role="group" data-t-label="language"><button type="button" data-lang="ru" lang="ru">RU</button><i>/</i><button type="button" data-lang="en" lang="en">ENG</button></span></nav></div>
-    <div class="foot"><div class="hint" id="hint"></div>
+    <div class="foot" id="foot"><div class="hint" id="hint"></div>
     <div class="pick" id="pick" hidden><div><div class="pn" id="pn"></div><div class="pk" id="pk"></div></div><button type="button" id="popen" data-t="open">Open</button></div>
     <div class="filter" id="filter" role="radiogroup" data-t-label="types"></div></div>
   </div>
+  <main class="page" id="contact-page" tabindex="-1" hidden><div class="col">
+    <section class="intro">
+      <div><h1 data-t="aboutTitle"></h1><p class="lead" data-t="aboutLead"></p>
+        <div class="mail"><a href="mailto:hello@labstudio.ai">hello@labstudio.ai</a><button type="button" id="copy" data-t="copy" aria-live="polite">Copy</button></div></div>
+      <img src="/caterpillar.webp" width="1180" height="750" alt="">
+    </section>
+    <section class="story"><p data-t="aboutStory"></p><p data-t="aboutNow"></p></section>
+    <section class="awards"><h2 data-t="awardsTitle"></h2><ul id="awards"></ul></section>
+    <section class="bye"><p data-t="bye"></p><a href="mailto:hello@labstudio.ai">hello@labstudio.ai</a></section>
+  </div></main>
   <div class="sheet" id="sheet" role="dialog" data-t-label="project">
     <div class="row"><span class="logo">LAB</span><button type="button" id="close" style="min-height:44px;border-radius:999px;border:1px solid #111;background:#fff;padding:0 18px" data-t="close">Close</button></div>
     <div class="film" id="sfilm"><video id="svideo" controls playsinline preload="metadata"></video><p id="snote" hidden></p></div>
