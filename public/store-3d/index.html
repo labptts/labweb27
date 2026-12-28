@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>АШАН · 3D-локации</title>
+<meta name="claude:search" content="Интерактивный 3D-просмотр шести смоделированных зон магазина: вход, проход, пекарня, торты, овощи и фрукты, клубника. Можно ходить по сцене, ставить камеру как на исходном фото, менять фокусное расстояние и глубину резкости, включать и добавлять свет, сохранять кадры и записывать видео. Тёмный интерфейс с панелью настроек справа.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#121214;--pn:#1c1c20;--ln:#2e2e34;--tx:#e9e9ea;--mu:#9a9aa2;--ac:#e3231b}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+#wrap{display:flex;height:100%}#stage{flex:1;min-width:0;position:relative;display:flex;align-items:center;justify-content:center;background:#000}
+#cv{display:block;max-width:100%;max-height:100%;cursor:grab}#cv:active{cursor:grabbing}
+#hud{position:absolute;left:10px;bottom:8px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000;pointer-events:none;white-space:pre}
+#load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000c;font-size:15px}
+#shot{position:absolute;inset:0;background:#000d;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px}#shot img{max-width:92%;max-height:80%;border:1px solid #444}
+#panel{width:310px;flex:none;background:var(--pn);border-left:1px solid var(--ln);overflow-y:auto;padding:12px}
+h1{font-size:15px;margin:0 0 10px}h2{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:16px 0 6px;border-top:1px solid var(--ln);padding-top:10px}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0}label span.v{color:var(--mu);min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;min-width:0;accent-color:var(--ac)}select,button,input[type=text]{background:#26262b;color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:6px 8px;font:inherit}
+button{cursor:pointer}button:hover{background:#303037}button.p{background:var(--ac);border-color:var(--ac);color:#fff}.row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.row>*{flex:1}
+.li{display:flex;align-items:center;gap:6px;margin:4px 0;padding:5px;background:#222226;border-radius:6px}.li input[type=range]{width:70px;flex:none}.li .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+small{color:var(--mu);display:block;margin-top:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:760px){#wrap{flex-direction:column}#panel{width:auto;height:46%;border-left:0;border-top:1px solid var(--ln)}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="wrap">
+<div id="stage"><canvas id="cv"></canvas><div id="hud"></div><div id="load">Загрузка сцены…</div>
+<div id="shot"><img id="shotimg" alt="Кадр"><div>Правый клик по картинке → «Сохранить изображение»</div><button id="shotclose">Закрыть</button></div></div>
+<div id="panel">
+<h1>АШАН · 3D-локации</h1>
+<label>Сцена<select id="scene"></select></label>
+<h2>Вид</h2>
+<label>Режим<select id="mode"><option value="tex">В текстурах</option><option value="clay">Упрощённо (глина)</option><option value="wire">Каркас</option></select></label>
+<label>Пол<select id="floorSel"><option value="auto">Как в магазине</option><option value="#E9E6DD,#6F6D68">Плитка белая</option><option value="#D8CDB8,#8E8676">Плитка бежевая</option><option value="#A9ABAD,#5A5C5E">Плитка серая</option><option value="#3B3D40,#222324">Плитка тёмная</option></select></label>
+<label>Дерево<select id="woodSel"><option value="1,1,1">Как в магазине</option><option value="1.08,1.04,0.95">Светлее</option><option value="0.82,0.66,0.48">Тёплое тёмное</option><option value="0.5,0.42,0.36">Венге</option></select></label>
+<label><span><input type="checkbox" id="shadows" checked> Тени</span><span><input type="checkbox" id="ao" checked> Затенение в углах</span></label>
+<label><span><input type="checkbox" id="refl" checked> Отражения</span></label>
+<h2>Камера</h2>
+<div class="row"><button id="camPhoto" class="p">Как на фото</button><button id="camTop">Вид сверху</button></div>
+<div class="row"><button id="camSave">Запомнить ракурс</button><select id="camList"><option value="">Мои ракурсы</option></select></div>
+<label>Фокусное, мм<input type="range" id="focal" min="10" max="135" step="0.1"><span class="v" id="focalV"></span></label>
+<label>Высота камеры, м<input type="range" id="height" min="0.3" max="5" step="0.01"><span class="v" id="heightV"></span></label>
+<label>Наклон горизонта, °<input type="range" id="roll" min="-20" max="20" step="0.1"><span class="v" id="rollV"></span></label>
+<label>Скорость<input type="range" id="speed" min="0.3" max="8" step="0.1" value="2"><span class="v" id="speedV"></span></label>
+<small>Мышь с зажатой кнопкой — осмотреться. W A S D — движение, Q / E — вниз / вверх, Shift — быстрее, колесо — вперёд / назад.</small>
+<h2>Глубина резкости</h2>
+<label><span><input type="checkbox" id="dof"> Включить</span><button id="pick">Фокус по клику</button></label>
+<label>Диафрагма, f/<input type="range" id="fstop" min="1" max="16" step="0.1" value="2.8"><span class="v" id="fstopV"></span></label>
+<label>Дистанция фокуса, м<input type="range" id="fdist" min="0.2" max="30" step="0.05" value="3"><span class="v" id="fdistV"></span></label>
+<h2>Свет</h2>
+<label>Экспозиция<input type="range" id="expo" min="0.2" max="3" step="0.01" value="0.85"><span class="v" id="expoV"></span></label>
+<div id="lights"></div>
+<div class="row"><input type="color" id="lcol" value="#fff2dd" style="flex:none;width:44px;padding:0;height:32px"><button id="addPoint">+ Точечный</button><button id="addSpot">+ Прожектор</button></div>
+<small>Новый источник ставится в точку камеры; прожектор светит туда, куда смотрит камера.</small>
+<h2>Съёмка</h2>
+<div class="row"><button id="snap" class="p">Сохранить кадр</button><select id="snapRes"><option value="1920">1920×1080</option><option value="3840">3840×2160</option></select></div>
+<div class="row"><button id="rec">● Запись видео</button></div>
+<small id="msg"></small>
+</div></div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {BokehPass} from 'three/addons/postprocessing/BokehPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {TEX, build, tile, dress} from './mats.js';
+const $=i=>document.getElementById(i), ASPECT=16/9, SENSOR=36;
+const SCENES=await (await fetch('scenes.json')).json();
+const cv=$('cv'), renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; build();
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x202226);
+const cam=new THREE.PerspectiveCamera(60,ASPECT,0.05,400); cam.rotation.order='YXZ';
+const composer=new EffectComposer(renderer), rpass=new RenderPass(scene,cam), bokeh=new BokehPass(scene,cam,{focus:3,aperture:0.0002,maxblur:0.012}), opass=new OutputPass();
+const gtao=new GTAOPass(scene,cam,256,256); gtao.updateGtaoMaterial({radius:0.45,distanceExponent:1.5,thickness:1.2,scale:1.25,samples:12}); gtao.blendIntensity=1.0;
+composer.addPass(rpass); composer.addPass(gtao); composer.addPass(bokeh); composer.addPass(opass); bokeh.enabled=false;
+const envTex=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),0.04).texture; scene.environment=envTex;
+const sun=new THREE.DirectionalLight(0xfff4e6,1.6); sun.castShadow=true; sun.shadow.mapSize.set(4096,4096); sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.02; const sc_=sun.shadow.camera; sc_.left=sc_.bottom=-16; sc_.right=sc_.top=16; sc_.near=0.5; sc_.far=40; scene.add(sun); scene.add(sun.target);
+const clay=new THREE.MeshStandardMaterial({color:0xcfd0d2,roughness:0.85,side:THREE.DoubleSide}), wire=new THREE.MeshBasicMaterial({color:0x9fd0ff,wireframe:true});
+let floorTex=null, floorKey='';
+const draco=new DRACOLoader(); draco.setDecoderPath('draco/'); draco.setDecoderConfig({type:'js'}); const loader=new GLTFLoader(); loader.setDRACOLoader(draco);
+let root=null, cur=null, meta=null, yaw=0, pitch=0, roll=0, lights=[], uid=0; const keys={}; const saved={};
+const hemi=new THREE.HemisphereLight(0xffffff,0x8a8a90,0.55); scene.add(hemi); const ceilGroup=new THREE.Group(); scene.add(ceilGroup); const userGroup=new THREE.Group(); scene.add(userGroup);
+function fit(){const s=$('stage'),w=s.clientWidth,h=s.clientHeight; let W=w,H=w/ASPECT; if(H>h){H=h;W=h*ASPECT} renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.setSize(W,H,true); composer.setSize(W,H); cam.aspect=ASPECT; cam.updateProjectionMatrix()}
+addEventListener('resize',fit);
+const f2fov=f=>2*Math.atan(Math.tan(Math.atan(SENSOR/2/f))/ASPECT)*180/Math.PI;
+function setFocal(f){cam.fov=f2fov(f); cam.updateProjectionMatrix(); $('focal').value=f; $('focalV').textContent=(+f).toFixed(1)}
+function applyRot(){cam.rotation.set(pitch,yaw,roll)}
+function fromQuat(q){const e=new THREE.Euler().setFromQuaternion(q,'YXZ'); yaw=e.y; pitch=e.x; roll=e.z; applyRot(); $('roll').value=roll*180/Math.PI}
+function goto(v){cam.position.fromArray(v.p); fromQuat(new THREE.Quaternion().fromArray(v.q)); setFocal(v.f); sync()}
+function view(){return {p:cam.position.toArray(),q:cam.quaternion.toArray(),f:+$('focal').value}}
+function sync(){$('height').value=cam.position.y; $('heightV').textContent=cam.position.y.toFixed(2); $('rollV').textContent=(roll*180/Math.PI).toFixed(1); $('speedV').textContent=(+$('speed').value).toFixed(1); $('fstopV').textContent=(+$('fstop').value).toFixed(1); $('fdistV').textContent=(+$('fdist').value).toFixed(2); $('expoV').textContent=(+$('expo').value).toFixed(2)}
+function tileTex(c1,c2){const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d'); g.fillStyle=c2; g.fillRect(0,0,256,256); g.fillStyle=c1; g.fillRect(4,4,248,248); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t}
+function lightRow(o,name,max,removable){const d=document.createElement('div'); d.className='li'; const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=true; cb.id='l'+(uid++); const n=document.createElement('span'); n.className='n'; n.textContent=name; const r=document.createElement('input'); r.type='range'; r.min=0; r.max=max; r.step=max/200; r.value=o.get(); r.id='l'+(uid++);
+ cb.onchange=()=>o.on(cb.checked); r.oninput=()=>o.set(+r.value); d.append(cb,n,r); if(removable){const x=document.createElement('button'); x.textContent='×'; x.onclick=()=>{o.del(); d.remove()}; d.append(x)} $('lights').append(d)}
+function baseLights(m){ceilGroup.clear(); $('lights').innerHTML=''; const b=m.box, nx=Math.max(1,Math.min(3,Math.round((b[1]-b[0])/10))), nz=Math.max(1,Math.min(4,Math.round((b[3]-b[2])/10)));
+ for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const l=new THREE.PointLight(0xfff6ea,1,0,2); l.position.set(b[0]+(i+.5)*(b[1]-b[0])/nx,m.ceil-0.8,b[2]+(j+.5)*(b[3]-b[2])/nz); ceilGroup.add(l)}
+ let ci=45; const setC=v=>{ci=v; ceilGroup.children.forEach(l=>l.intensity=v)}; setC(ci);
+ lightRow({get:()=>hemi.intensity,set:v=>hemi.intensity=v,on:v=>hemi.visible=v},'Общий заполняющий',3);
+ lightRow({get:()=>ci,set:setC,on:v=>ceilGroup.visible=v},'Потолочный свет',300);
+ lightRow({get:()=>sun.intensity,set:v=>sun.intensity=v,on:v=>sun.visible=v},'Верхний свет с тенями',5);
+ let em=1; const ems=[]; root.traverse(o=>{if(o.isMesh&&o.material.emissiveIntensity>0&&(o.material.emissive.r+o.material.emissive.g+o.material.emissive.b)>0)ems.push([o.material,o.material.emissiveIntensity])});
+ lightRow({get:()=>em,set:v=>{em=v; ems.forEach(([mt,k])=>mt.emissiveIntensity=k*v)},on:v=>ems.forEach(([mt,k])=>mt.emissiveIntensity=v?k*em:0)},'Светящиеся вывески и линии',3)}
+function addLight(kind){const col=new THREE.Color($('lcol').value); let l; if(kind==='spot'){l=new THREE.SpotLight(col,60,0,0.6,0.4,2); const d=new THREE.Vector3(); cam.getWorldDirection(d); l.target.position.copy(cam.position).addScaledVector(d,5); userGroup.add(l.target)} else l=new THREE.PointLight(col,30,0,2);
+ l.position.copy(cam.position); userGroup.add(l); const h=new THREE.Mesh(new THREE.SphereGeometry(0.06,12,8),new THREE.MeshBasicMaterial({color:col})); l.add(h);
+ lightRow({get:()=>l.intensity,set:v=>l.intensity=v,on:v=>l.visible=v,del:()=>{userGroup.remove(l); if(l.target)userGroup.remove(l.target)}},(kind==='spot'?'Прожектор ':'Точечный ')+(userGroup.children.filter(c=>c.isLight).length),300,true)}
+function setFloor(){const v=$('floorSel').value, cc=v==='auto'?[meta.tileColor,meta.grout]:v.split(','); floorKey=cc.join(''); floorTex=tile(cc[0],cc[1])}
+function applyWood(){const k=$('woodSel').value.split(',').map(Number); if(root)root.traverse(o=>{if(o.isMesh&&/wood|pallet/i.test(o.material.name||'')){const m=o.material; if(!m.userData.base)m.userData.base=m.color.clone(); m.color.setRGB(m.userData.base.r*k[0],m.userData.base.g*k[1],m.userData.base.b*k[2])}})}
+async function load(id){$('load').style.display='flex'; $('load').textContent='Загрузка сцены…'; meta=SCENES.find(s=>s.id===id); cur=id; if(root){scene.remove(root); root.traverse(o=>{if(o.isMesh){o.geometry.dispose()}})} userGroup.clear();
+ const g=await loader.loadAsync(meta.file,e=>{if(e.total)$('load').textContent='Загрузка сцены… '+Math.round(e.loaded/e.total*100)+'%'}); root=g.scene; scene.add(root);
+ setFloor(); root.traverse(o=>{if(o.isMesh)dress(o,meta,{floor:floorTex,floorKey})}); applyWood();
+ baseLights(meta); goto(meta.photo); $('camList').innerHTML='<option value="">Мои ракурсы</option>'; (saved[id]||[]).forEach((v,i)=>{const o=document.createElement('option'); o.value=i; o.textContent='Ракурс '+(i+1); $('camList').append(o)}); $('load').style.display='none'}
+SCENES.forEach(s=>{const o=document.createElement('option'); o.value=s.id; o.textContent=s.title; $('scene').append(o)});
+$('scene').onchange=()=>load($('scene').value); $('mode').onchange=()=>{const v=$('mode').value; scene.overrideMaterial=v==='clay'?clay:v==='wire'?wire:null};
+$('floorSel').onchange=()=>{setFloor(); root.traverse(o=>{if(o.isMesh&&o.name==='FLOOR'){o.material.dispose(); dress(o,meta,{floor:floorTex,floorKey})}})}; $('woodSel').onchange=applyWood;
+$('shadows').onchange=()=>{sun.castShadow=$('shadows').checked}; $('ao').onchange=()=>{gtao.enabled=$('ao').checked}; $('refl').onchange=()=>{scene.environment=$('refl').checked?envTex:null}; $('camPhoto').onclick=()=>goto(meta.photo); $('camTop').onclick=()=>goto(meta.over);
+$('camSave').onclick=()=>{(saved[cur]=saved[cur]||[]).push(view()); const o=document.createElement('option'); o.value=saved[cur].length-1; o.textContent='Ракурс '+saved[cur].length; $('camList').append(o)};
+$('camList').onchange=()=>{const i=$('camList').value; if(i!=='')goto(saved[cur][+i])};
+$('focal').oninput=()=>setFocal(+$('focal').value); $('height').oninput=()=>{cam.position.y=+$('height').value; sync()}; $('roll').oninput=()=>{roll=$('roll').value*Math.PI/180; applyRot(); sync()};
+for(const i of['speed','fstop','fdist','expo'])$(i).addEventListener('input',sync); $('dof').onchange=()=>bokeh.enabled=$('dof').checked;
+let drag=false,px=0,py=0,picking=false; $('pick').onclick=()=>{picking=true; $('msg').textContent='Кликните по объекту в кадре'};
+cv.addEventListener('pointerdown',e=>{if(picking){const r=cv.getBoundingClientRect(), rc=new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1)),cam); const h=rc.intersectObject(root,true)[0]; if(h){$('fdist').value=Math.min(30,h.distance); $('dof').checked=true; bokeh.enabled=true; sync()} picking=false; $('msg').textContent=''; return} drag=true; px=e.clientX; py=e.clientY; cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return; const k=cam.fov/60*0.0035; yaw-=(e.clientX-px)*k; pitch=Math.max(-1.55,Math.min(1.55,pitch-(e.clientY-py)*k)); px=e.clientX; py=e.clientY; applyRot()});
+cv.addEventListener('pointerup',()=>drag=false); cv.addEventListener('wheel',e=>{e.preventDefault(); const d=new THREE.Vector3(); cam.getWorldDirection(d); cam.position.addScaledVector(d,-e.deltaY*0.003*$('speed').value); sync()},{passive:false});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='text')return; keys[e.code]=1}); addEventListener('keyup',e=>keys[e.code]=0);
+$('addPoint').onclick=()=>addLight('point'); $('addSpot').onclick=()=>addLight('spot');
+let dl=null; self.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
+async function save(blob,name){if(dl){try{await dl.save({filename:name,data:blob}); $('msg').textContent='Сохранено: '+name; return true}catch(e){}} try{const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.append(a); a.click(); a.remove(); $('msg').textContent='Сохранено: '+name; return true}catch(e){return false}}
+function frame(){renderer.toneMappingExposure=+$('expo').value; const f=+$('focal').value/1000, N=+$('fstop').value; bokeh.uniforms.focus.value=+$('fdist').value; bokeh.uniforms.aperture.value=Math.min(0.01,f*f/N*0.9); bokeh.uniforms.maxblur.value=0.02; const d_=new THREE.Vector3(); cam.getWorldDirection(d_); const tx=Math.round(cam.position.x+d_.x*6), tz=Math.round(cam.position.z+d_.z*6); sun.target.position.set(tx,0,tz); sun.position.set(tx+3,14,tz+2); gtao.enabled=$('ao').checked&&$('mode').value!=='wire'; if(bokeh.enabled||gtao.enabled)composer.render(); else renderer.render(scene,cam)}
+$('snap').onclick=async()=>{const W=+$('snapRes').value,H=W/ASPECT, pr=renderer.getPixelRatio(), sz=renderer.getSize(new THREE.Vector2()); renderer.setPixelRatio(1); renderer.setSize(W,H,false); composer.setSize(W,H); frame(); const blob=await new Promise(r=>cv.toBlob(r,'image/png')); renderer.setPixelRatio(pr); renderer.setSize(sz.x,sz.y,true); composer.setSize(sz.x,sz.y);
+ if(!(await save(blob,'auchan_'+cur+'_'+Date.now()+'.png'))){$('shotimg').src=URL.createObjectURL(blob); $('shot').style.display='flex'}};
+$('shotclose').onclick=()=>$('shot').style.display='none';
+let rec=null,chunks=[]; $('rec').onclick=()=>{if(rec){rec.stop(); return} try{const st=cv.captureStream(30); rec=new MediaRecorder(st,{mimeType:MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm',videoBitsPerSecond:16e6}); chunks=[]; rec.ondataavailable=e=>chunks.push(e.data);
+ rec.onstop=async()=>{const b=new Blob(chunks,{type:'video/webm'}); rec=null; $('rec').textContent='● Запись видео'; if(!(await save(b,'auchan_'+cur+'_'+Date.now()+'.webm')))$('msg').textContent='Не удалось сохранить видео в этом окне — используйте запись экрана'}; rec.start(); $('rec').textContent='■ Остановить запись'}catch(e){$('msg').textContent='Запись недоступна в этом окне — используйте запись экрана'}};
+let last=performance.now(); function loop(t){const dt=Math.min(0.1,(t-last)/1000); last=t; const sp=$('speed').value*(keys.ShiftLeft||keys.ShiftRight?3:1)*dt, f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)), r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)); let mv=false;
+ if(keys.KeyW||keys.ArrowUp){cam.position.addScaledVector(f,sp);mv=true} if(keys.KeyS||keys.ArrowDown){cam.position.addScaledVector(f,-sp);mv=true} if(keys.KeyA||keys.ArrowLeft){cam.position.addScaledVector(r,-sp);mv=true} if(keys.KeyD||keys.ArrowRight){cam.position.addScaledVector(r,sp);mv=true} if(keys.KeyE){cam.position.y+=sp;mv=true} if(keys.KeyQ){cam.position.y-=sp;mv=true} if(mv)sync();
+ if(root)frame(); $('hud').textContent=meta?meta.title+'   '+(+$('focal').value).toFixed(1)+' мм   h '+cam.position.y.toFixed(2)+' м':''; requestAnimationFrame(loop)}
+fit(); const st=self.claude?.hot?.data; $('scene').value=(st&&SCENES.find(s=>s.id===st.scene))?st.scene:SCENES[0].id; self.claude?.hot?.snapshot?.(()=>({scene:cur})); load($('scene').value).catch(e=>{$('load').textContent='Не удалось загрузить сцену: '+e.message}); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
