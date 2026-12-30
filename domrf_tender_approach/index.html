@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LAB. Подход к анимации</title>
+<title>LAB. Тритмент</title>
 <!-- opened by link only: keep it out of search engines -->
 <meta name="robots" content="noindex, nofollow, noarchive">
 <link rel="preconnect" href="https://750e9837-3311-4d54-a903-fd8c004b6317.selstorage.ru">
 </head>
 <body>
 <header class="top"><a class="logo" href="https://labstudio.ai/">LAB</a>
-  <nav aria-label="Разделы"><a href="#cases">Кейсы</a><a href="#casting">Этапы</a><a href="#approach">Подходы</a><a href="#tests">Тесты</a></nav></header>
+  <nav aria-label="Разделы"><a href="#cases">Кейсы</a><a href="#mood">Настроение</a><a href="#casting">Этапы</a><a href="#approach">Подходы</a><a href="#directors">Режиссёры</a><a href="#tests">Тесты</a></nav></header>
 
 <main>
   <section class="hero" id="intro">
     <h1 aria-label="Танец должен быть живым"><span><i>Танец</i></span> <span><i>должен быть</i></span> <span><i>живым</i></span></h1>
-    <p class="lead">Показываем, как мы это сделаем: кейсы, этапы работы, два подхода к анимации и тесты.</p>
+    <p class="lead">Тритмент: каким мы видим ролик, под какую музыку он танцует и как мы его сделаем.</p>
     <div class="stage" data-cat="hero"><img class="still" src="../caterpillar.webp" width="1180" height="750" alt=""></div>
     <p class="hint">Листай вниз. Гусеница ползёт с тобой, и её можно нажать.</p>
   </section>
@@ -31,8 +31,29 @@
     <p class="note">Для Яндекс Браузера сделали шесть роликов за три недели. Бронза G8, МИКС и Big Picture.</p>
   </section>
 
+  <section class="block" id="mood">
+    <h2>Настроение</h2>
+    <p class="big">Тёплая семейная комедия. Герои танцуют очень серьёзно, и от этого смешно.</p>
+    <div class="tiles">
+      <figure><img src="./scene/mood-humor.webp" width="900" height="675" alt="" loading="lazy"><figcaption><b>Юмор</b><span>Никто не кривляется. Все честно держат ритм, а смешно от ситуации.</span></figcaption></figure>
+      <figure><img src="./scene/mood-light.webp" width="900" height="675" alt="" loading="lazy"><figcaption><b>Свет</b><span>Большая светлая студия, мягкий дневной свет, много воздуха вокруг героев.</span></figcaption></figure>
+      <figure><img src="./scene/mood-fur.webp" width="900" height="675" alt="" loading="lazy"><figcaption><b>Фактура</b><span>Ворс, вязка, живая кожа. Должно хотеться потрогать.</span></figcaption></figure>
+      <figure><img src="./scene/mood-step.webp" width="900" height="675" alt="" loading="lazy"><figcaption><b>Движение</b><span>Общий шаг, вес и контакт. Камера спокойная, чтобы танец был виден целиком.</span></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="block" id="music">
+    <h2>Музыка</h2>
+    <div class="sound">
+      <div><p class="big">Ретро-румба: маракасы, клаве, конги, пианино, контрабас и короткие духовые. Без слов, чтобы осталось место диктору.</p>
+        <p class="lead">Для тестов трек сгенерирован. Финальную музыку напишем с композиторами.</p>
+        <div id="track"></div></div>
+      <div class="beat" id="beat" aria-label="Схема ритма: маракасы, клаве, конги и шаг танца на один такт"></div>
+    </div>
+  </section>
+
   <section class="block" id="casting">
-    <p class="num">Этап 1</p>
+    <p class="num">Этап 1, общий для обоих подходов</p>
     <h2>Кастинг</h2>
     <p class="lead">Герои задают весь ролик, поэтому любой подход начинается с них.</p>
     <div class="faces" id="faces"></div>
@@ -43,7 +64,7 @@
   </section>
 
   <section class="block" id="assets">
-    <p class="num">Этап 2</p>
+    <p class="num">Этап 2, общий для обоих подходов</p>
     <h2>Ассеты и&nbsp;костюмы</h2>
     <p class="lead">Собираем всё, что будет в сцене, и утверждаем до анимации.</p>
     <div class="cloth"><img src="./assets/plush.webp" width="900" height="900" alt="Плюш крупным планом" loading="lazy"><img src="./assets/knit.webp" width="900" height="900" alt="Вязаный трикотаж крупным планом" loading="lazy"><img src="./assets/cord.webp" width="900" height="900" alt="Вельвет крупным планом" loading="lazy"><img src="./assets/fur.webp" width="900" height="900" alt="Белая шерсть крупным планом" loading="lazy"></div>
@@ -55,52 +76,38 @@
   </section>
 
   <section class="block" id="approach">
-    <p class="num">Этап 3</p>
+    <p class="num">Этап 3, здесь подходы расходятся</p>
     <h2>Анимация: два&nbsp;подхода</h2>
+    <p class="lead">Одна и та же сцена, один и тот же финал. Потяни границу и посмотри, с чего начинается каждый.</p>
     <div class="ways2">
-      <article class="way" aria-labelledby="w1">
-        <div class="demo stage" data-cat="demo" id="demo">
+      <article class="way " aria-labelledby="w1h">
+        <div class="wipe" id="w1"><img src="./scene/final.webp" width="1600" height="904" alt=""><img class="over" src="./scene/blk.webp" width="1600" height="904" alt=""><span class="tag l">3D-блокинг</span><span class="tag r">Финал</span><input type="range" min="0" max="100" value="50" aria-label="Граница между 3D-блокингом и финалом"><span class="bar" aria-hidden="true"><i></i></span></div>
+        <header><p class="num">Подход 1</p><h3 id="w1h">3D-блокинг</h3><p class="lead">Собираем анимацию в 3D и переносим на неё текстуры.</p></header>
+        <ol class="steps"><li><i>3</i><b>Блокинг</b><span>Ставим камеру, ритм и позы. Правим в 3D, пока всё не сойдётся.</span></li><li><i>4</i><b>Перенос текстур</b><span>Сначала опорные кадры на ключевых позах, потом вся сцена: люди, ткань, свет.</span></li><li><i>5</i><b>Финал</b><span>Чистим артефакты, собираем цвет и звук.</span></li></ol>
+        <ul class="points"><li><span>Эмоции</span><b>Ставим вручную</b></li><li><span>Контакт и вес</span><b>Настраиваем в 3D</b></li><li class=win><span>Камера</span><b>Меняем в любой момент</b></li><li class=win><span>Правки танца</span><b>Без пересъёмки</b></li><li class=win><span>Старт</span><b>Сразу после утверждения героев</b></li></ul>
+        <div class="proof"><h4>Так сделана гусеница из шоурила</h4><div class="demo stage" data-cat="demo" id="demo">
       <img class="still" src="../caterpillar.webp" width="1180" height="750" alt="">
-      <span class="tag l">3D-блокинг</span><span class="tag r">Текстуры</span>
+      <span class="tag l">Блокинг</span><span class="tag r">Шерсть</span>
       <input type="range" id="wipe" min="0" max="100" value="50" aria-label="Граница между 3D-блокингом и текстурами"><span class="bar" aria-hidden="true"><i></i></span>
-    </div>
-        <p class="num">Подход 1</p><h3 id="w1">3D-блокинг</h3>
-        <p class="lead">Собираем анимацию в 3D и переносим на неё текстуры.</p>
-        <h4>Порядок работы</h4>
-        <ol class="steps">
-      <li><b>Кастинг</b><span>ИИ-герои по вариантам или лица реальных людей, утверждаем с вами.</span></li>
-      <li><b>Ассеты и костюмы</b><span>Костюмы, реквизит и свет сцены, примерка на героях.</span></li>
-      <li><b>3D-блокинг анимации</b><span>Ставим камеру, ритм и позы. Правим в 3D, пока всё не сойдётся.</span></li>
-      <li><b>Перенос текстур</b><span>Сначала опорные кадры на ключевых позах, потом вся сцена: люди, ткань, свет.</span></li>
-      <li><b>Финал</b><span>Чистим артефакты, собираем цвет и звук, отдаём мастера.</span></li>
-    </ol>
+    </div></div>
+        <p class="when">Берём, если нужны невозможные движения или много версий одной сцены.</p>
       </article>
-      <article class="way dark" aria-labelledby="w2">
-        <button class="film" type="button" data-file="LAB_Perekrestok.mp4" data-loop="perekrestok" data-from="4.95" data-poster="perekrestok"> <span class="pic"></span></button>
-        <p class="num">Подход 2 <em>Рекомендуем</em></p><h3 id="w2">Съёмка с&nbsp;актёрами</h3>
-        <p class="lead">Снимаем движение и эмоции с живыми людьми, потом перетягиваем текстуры. Пример сверху: Перекрёсток.</p>
-        <h4>Порядок работы</h4>
-        <ol class="steps">
-      <li><b>Кастинг</b><span>Выбираем героев и актёров, которые сыграют движение.</span></li>
-      <li><b>Ассеты и костюмы</b><span>Костюмы, реквизит и свет сцены. Для съёмки готовим простые макеты костюмов.</span></li>
-      <li><b>Съёмка с актёрами</b><span>Репетируем и снимаем нужные движения, контакт и эмоции. Хватит простой студии.</span></li>
-      <li><b>Перенос текстур</b><span>Берём лучший дубль и меняем костюмы, фон и свет. Живая игра остаётся.</span></li>
-      <li><b>Финал</b><span>Чистим артефакты, собираем цвет и звук, отдаём мастера.</span></li>
-    </ol>
+      <article class="way dark" aria-labelledby="w2h">
+        <div class="wipe" id="w2"><img src="./scene/final.webp" width="1600" height="904" alt=""><img class="over" src="./scene/act.webp" width="1600" height="904" alt=""><span class="tag l">Съёмка с актёрами</span><span class="tag r">Финал</span><input type="range" min="0" max="100" value="50" aria-label="Граница между съёмкой и финалом"><span class="bar" aria-hidden="true"><i></i></span></div>
+        <header><p class="num">Подход 2 <em>Рекомендуем</em></p><h3 id="w2h">Съёмка с&nbsp;актёрами</h3><p class="lead">Снимаем движение и эмоции с живыми людьми, потом перетягиваем текстуры.</p></header>
+        <ol class="steps"><li><i>3</i><b>Съёмка</b><span>Репетируем и снимаем танец в простых макетах костюмов. Хватит небольшой студии.</span></li><li><i>4</i><b>Перенос текстур</b><span>Берём лучший дубль и меняем костюмы, фон и свет. Живая игра остаётся.</span></li><li><i>5</i><b>Финал</b><span>Чистим артефакты, собираем цвет и звук.</span></li></ol>
+        <ul class="points"><li class=win><span>Эмоции</span><b>Играют актёры</b></li><li class=win><span>Контакт и вес</span><b>Уже есть в кадре</b></li><li><span>Камера</span><b>Выбираем на съёмке</b></li><li><span>Правки танца</span><b>Лучше решить на репетиции</b></li><li><span>Старт</span><b>Нужны актёры и съёмочный день</b></li></ul>
+        <div class="proof"><h4>Так сделан Перекрёсток</h4><button class="film" type="button" data-file="LAB_Perekrestok.mp4" data-loop="perekrestok" data-from="4.95" data-poster="perekrestok"> <span class="pic"></span></button></div>
+        <p class="when">Берём, если главное в кадре люди: их лица, руки и общий ритм.</p>
       </article>
     </div>
+    <p class="big verdict">Советуем второй. Групповой танец держится на руках, весе и общем ритме, и это проще снять, чем придумать.</p>
   </section>
 
-  <section class="block" id="why">
-    <h2>Почему второй</h2>
-    <p class="big">Групповой танец держится на контакте: руки, вес, общий ритм. Это проще снять, чем придумать.</p>
-    <table><thead><tr><td></td><th scope="col">3D-блокинг</th><th scope="col">Съёмка с актёрами</th></tr></thead><tbody>
-      <tr><th scope="row">Эмоции</th><td data-h="3D-блокинг">Ставим вручную</td><td data-h="Съёмка">Играют актёры</td></tr>
-      <tr><th scope="row">Контакт и вес</th><td data-h="3D-блокинг">Настраиваем в 3D</td><td data-h="Съёмка">Уже есть в кадре</td></tr>
-      <tr><th scope="row">Камера</th><td data-h="3D-блокинг">Меняем в любой момент</td><td data-h="Съёмка">Выбираем на съёмке</td></tr>
-      <tr><th scope="row">Правки танца</th><td data-h="3D-блокинг">Без пересъёмки</td><td data-h="Съёмка">Лучше решить на репетиции</td></tr>
-      <tr><th scope="row">Что нужно для старта</th><td data-h="3D-блокинг">Согласованные герои</td><td data-h="Съёмка">Актёры и съёмочный день</td></tr>
-    </tbody></table>
+  <section class="block" id="directors">
+    <h2>Режиссёры</h2>
+    <p class="lead">Наш шорт-лист: кто круто подошёл бы под проект. С ними пока не связывались.</p>
+    <div class="dirs"><a href="https://www.sostav.ru/publication/yurij-kolokolnikov-zakruzhil-v-tantse-utkonosa-v-reklame-tochka-banka-88062.html" target="_blank" rel="noopener"><b>Андрей Светлов</b><em>Танец и юмор в рекламе банка</em><span>«Точка Банк»: Юрий Колокольников танцует с утконосом.</span></a><a href="https://www.sostav.ru/publication/tikery-tokery-56952.html" target="_blank" rel="noopener"><b>Тим Александров</b><em>Семья, группа и хореография</em><span>«Лента»: семья Пушкиных танцует хип-хоп посреди гипермаркета.</span></a><a href="https://www.sostav.ru/publication/podborka-rolikov-iyul-55758.html" target="_blank" rel="noopener"><b>Филипп Юрьев</b><em>Ирония, семья и собаки в кадре</em><span>«Ситилинк»: три пса обсуждают покупки семьи Михаила Галустяна.</span></a><a href="https://www.sostav.ru/publication/rosbank-54851.html" target="_blank" rel="noopener"><b>Сергей Филатов</b><em>Сильный актёр и танец</em><span>«Росбанк»: Сергей Маковецкий попадает в танцевальное шоу.</span></a><a href="https://www.film.ru/person/roman-kim" target="_blank" rel="noopener"><b>Роман Ким</b><em>Музыкальный номер и ретро</em><span>Музыкальные комедии «СамоИрония судьбы» и «Иван Васильевич меняет всё».</span></a><a href="https://www.sostav.ru/publication/kak-sozdat-tv-rolik-s-full-ai-vizualom-kejs-akvadetrim-i-milestone-gk-starlink-86967.html" target="_blank" rel="noopener"><b>Алексей Звонцов</b><em>Живые эмоции в Full AI</em><span>«Аквадетрим»: ролик с людьми и собакой, полностью созданный в ИИ.</span></a></div>
   </section>
 
   <section class="block" id="tests">
