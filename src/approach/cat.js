@@ -9,7 +9,7 @@ const PX = 100, FOV = 16;                                                 // scr
 const PLACES = { hero: { x: 0.56, size: 0.80 }, demo: { x: 0.5, size: 0.58, foot: 0.17 }, end: { x: 0.56, size: 0.86, foot: 0.05 } };
 
 export function startCat(canvas, { wipe, reduce }) {
-  let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: location.hash === "#shot" }); } catch (e) { document.documentElement.classList.add("no-gl"); return; }
+  let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: location.hash.startsWith("#shot") }); } catch (e) { document.documentElement.classList.add("no-gl"); return; }
   const lite = matchMedia("(pointer: coarse)").matches || innerWidth <= 520, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 400);
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.setClearColor(0, 0); renderer.autoClear = false;
   LIGHT_DIR.set(-0.45, 0.80, 0.42).normalize(); const sun = new THREE.DirectionalLight(0xfffaf0, 0.95); sun.position.copy(LIGHT_DIR); scene.add(cat, sun, new THREE.HemisphereLight(0xffffff, 0xcfd4d8, 0.72)); scene.environment = room(renderer);
@@ -90,7 +90,7 @@ export function startCat(canvas, { wipe, reduce }) {
   /* weak graphics cards get fewer pixels */
   let last = performance.now(), slow = 0; const player = document.getElementById("player");
   function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden || player.open || raw > 0.5) return; if (raw > 1 / 34) slow++; else slow = Math.max(slow - 1, 0); if (slow > 70 && dpr > 0.8) { dpr = Math.max(dpr * 0.75, 0.8); slow = 0; resize(); } frame(now, Math.min(raw, 0.05)); }
-  if (location.hash === "#shot") window.labCat = { frame, S, play, spot, resize }; else requestAnimationFrame(loop);
+  if (location.hash.startsWith("#shot")) window.labCat = { frame, S, play, spot, resize }; else requestAnimationFrame(loop);
 }
 
 /* a sparse grid over the body, as in a 3D editor */
