@@ -1,10 +1,9 @@
-/* Everything in vault/ is encrypted and opens with the code from the link (#k=...).
-   A test has three files there: <file> (full), <file>-s (light preview), <file>-p (poster). */
+/* Tests above the two ways. In public/domrf_tender_approach/media/ each has <file>.mp4 (full), <file>-s.mp4 (light preview) and <file>.webp (poster). */
 export const TESTS = [
-  { box: "testai", file: "test", tag: "Тест под вашу задачу", note: "Девять секунд одной генерацией, четыре плана под трек. Кадр ещё без чистки и цветокоррекции." },
-  { box: "testlive", file: "live", tag: "Тест метода", note: "Слева сверху исходная съёмка. Дальше уже другая девушка, другая одежда и фон. Движения те же, а ракурсов стало три." },
+  { box: "testai", file: "test-family", tag: "Тест под вашу задачу", note: "Девять секунд одной генерацией, четыре плана под трек. Кадр ещё без чистки и цветокоррекции." },
+  { box: "testlive", file: "test-tancy", tag: "Тест танцы", note: "Слева сверху исходная съёмка. Дальше уже другая девушка, другая одежда и фон. Движения те же, а ракурсов стало три." },
 ];
-export const CARDS = [["h1", "Папа"], ["h2", "Мама"], ["h3", "Сын"], ["h4", "Дочь"], ["h5", "Собака"]];
+export const CARDS = [["papa", "Папа"], ["mama", "Мама"], ["son", "Сын"], ["daughter", "Дочь"], ["dog", "Собака"]];
 
 /* The music track of the tests, from public/domrf_tender_approach/media/. */
 export const TRACK = "track.mp3";
