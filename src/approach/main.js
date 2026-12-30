@@ -13,7 +13,8 @@ $("faces").append(...[["papa", "Папа"], ["mama", "Мама"], ["daughter", "
 /* hero cards */
 $("cardlist").append(...CARDS.map(([file, name]) => make("figure", {}, make("img", { src: `./cards/${file}.webp`, alt: `${name} в костюме`, loading: "lazy", width: 760, height: 1016 }), make("figcaption", { textContent: name }))));
 
-$("dirlist").append(...DIRECTORS.map(d => make("a", { href: d.url, target: "_blank", rel: "noopener" }, make("b", {}, d.name, ...(d.pick ? [make("i", { textContent: "Наша рекомендация" })] : [])), make("em", { textContent: d.together }), make("span", { textContent: d.why }), make("u", { textContent: d.label }))));
+$("dirlist").append(...DIRECTORS.map(d => make("a", { href: d.url, target: "_blank", rel: "noopener" }, make("img", { src: `./directors/${d.photo}.webp`, alt: d.name, loading: "lazy", width: 480, height: 600 }),
+  make("div", {}, make("b", {}, d.name, ...(d.pick ? [make("i", { textContent: "Наша рекомендация" })] : [])), make("em", { textContent: d.together }), make("span", { textContent: d.why }), make("u", { textContent: d.label })))));
 
 /* tests: a light preview on the page, the full film in the player */
 for (const t of TESTS) {
