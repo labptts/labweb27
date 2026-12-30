@@ -31,7 +31,7 @@ for (const b of document.querySelectorAll(".film")) {
 $("player").addEventListener("close", () => { const p = $("pvideo"); p.pause(); p.removeAttribute("src"); p.load(); });
 
 /* music: a player when the track is there, and one bar of the rhythm */
-$("track").append(TRACK ? make("div", { className: "track" }, make("audio", { controls: true, preload: "none", src: "./media/" + TRACK })) : make("div", { className: "track" }, make("i"), "Трек для тестов скоро"));
+$("track").append(TRACK ? make("div", { className: "track" }, make("audio", { controls: true, preload: "metadata", loop: true, src: "./media/" + TRACK, ariaLabel: "Трек для тестов" })) : make("div", { className: "track" }, make("i"), "Трек для тестов скоро"));
 const BPM = 114, cells = [["Маракасы", "xxxxxxxxxxxxxxxx"], ["Клаве", "x..x..x...x.x..."], ["Конги", "..x...xx..x...xx"], ["Шаг", "s...s...s...s..."]].map(([name, row]) => {
   $("beat").append(make("span", { textContent: name })); return [...row].map(c => { const i = make("i", { className: c === "x" ? "hit" : c === "s" ? "step" : "" }); $("beat").append(i); return i; });
 });

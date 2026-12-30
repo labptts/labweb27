@@ -6,4 +6,4 @@ export const TESTS = [
 ];
 
 /* The music track. Put the file into public/domrf_tender_approach/media/ and write its name here, for example "track.mp3". */
-export const TRACK = "";
+export const TRACK = "track.mp3";
