@@ -1,6 +1,6 @@
 /* Tests above the two ways. In public/domrf_tender_approach/media/ each has <file>.mp4 (full), <file>-s.mp4 (light preview) and <file>.webp (poster). */
 export const TESTS = [
-  { box: "testai", file: "test-family", tag: "Тест под вашу задачу", note: "Девять секунд одной генерацией, четыре плана под трек. Кадр ещё без чистки и цветокоррекции." },
+  { box: "testai", file: "test-full-ai", tag: "Тест под вашу задачу", note: "Девять секунд под трек, пять планов. Собрали из двух генераций." },
   { box: "testlive", file: "test-tancy", tag: "Тест танцы", note: "Слева сверху исходная съёмка. Дальше уже другая девушка, другая одежда и фон. Движения те же, а ракурсов стало три." },
 ];
 export const CARDS = [["papa", "Папа"], ["mama", "Мама"], ["son", "Сын"], ["daughter", "Дочь"], ["dog", "Собака"]];
