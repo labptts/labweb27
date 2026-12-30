@@ -22,17 +22,13 @@
 
   <section class="block" id="cases">
     <h2>Релевантные кейсы</h2>
-    <button class="film wide" type="button" data-file="LAB_Showreel_26_v3_text.mp4" data-loop="reel" data-poster="showreel">
-      <span class="pic"></span><span class="cap"><b>Шоурил 2026</b><span>Гусеница сделана через 3D-блокинг: сначала движение, потом текстуры</span></span></button>
-    <div class="pair">
-      <button class="film" type="button" data-file="LAB_YandexBrowser_ROLL.mp4" data-loop="roll" data-poster="yabrowser-roll">
-        <span class="pic"></span><span class="cap"><b>Яндекс Браузер, «Ролл»</b><span>Full AI. Ролик держится на мимике и взгляде</span></span></button>
-      <button class="film" type="button" data-file="LAB_YandexBrowser_Stirka.mp4" data-loop="laundry" data-poster="yabrowser-stirka">
-        <span class="pic"></span><span class="cap"><b>Яндекс Браузер, «Стирка»</b><span>Full AI. Герой идёт от растерянности к радости</span></span></button>
+    <div class="grid">
+      <button class="film" type="button" data-file="LAB_Showreel_26_v3_text.mp4" data-loop="reel" data-poster="showreel"> <span class="pic"></span><span class="cap"><b>Шоурил 2026</b><span>Гусеница сделана через 3D-блокинг: сначала движение, потом текстуры</span></span></button>
+      <button class="film" type="button" data-file="LAB_YandexBrowser_ROLL.mp4" data-loop="roll" data-poster="yabrowser-roll"> <span class="pic"></span><span class="cap"><b>Яндекс Браузер, «Ролл»</b><span>Full AI. Ролик держится на мимике и взгляде</span></span></button>
+      <button class="film" type="button" data-file="LAB_YandexBrowser_Stirka.mp4" data-loop="laundry" data-poster="yabrowser-stirka"> <span class="pic"></span><span class="cap"><b>Яндекс Браузер, «Стирка»</b><span>Full AI. Герой идёт от растерянности к радости</span></span></button>
+      <button class="film" type="button" data-file="LAB_Perekrestok.mp4" data-loop="perekrestok" data-poster="perekrestok"> <span class="pic"></span><span class="cap"><b>Перекрёсток</b><span>Гибрид ИИ. Играют и танцуют живые актёры, мир вокруг собран в ИИ</span></span></button>
     </div>
-    <p class="fact">Шесть роликов для Яндекс Браузера за три недели. Бронза G8, МИКС и Big Picture.</p>
-    <button class="film wide" type="button" data-file="LAB_Perekrestok.mp4" data-loop="perekrestok" data-poster="perekrestok">
-      <span class="pic"></span><span class="cap"><b>Перекрёсток</b><span>Гибрид ИИ. Играют и танцуют живые актёры, мир вокруг собран в ИИ</span></span></button>
+    <p class="note">Для Яндекс Браузера сделали шесть роликов за три недели. Бронза G8, МИКС и Big Picture.</p>
   </section>
 
   <section class="block" id="casting">
@@ -61,40 +57,38 @@
   <section class="block" id="approach">
     <p class="num">Этап 3</p>
     <h2>Анимация: два&nbsp;подхода</h2>
-  </section>
-
-  <section class="way" id="way-1" aria-labelledby="w1">
-    <div class="say"><p class="num">Подход 1</p><h2 id="w1">3D-блокинг</h2>
-      <p class="lead">Собираем анимацию в 3D и переносим на неё текстуры.</p></div>
-    <div class="demo stage" data-cat="demo" id="demo">
+    <div class="ways2">
+      <article class="way" aria-labelledby="w1">
+        <div class="demo stage" data-cat="demo" id="demo">
       <img class="still" src="../caterpillar.webp" width="1180" height="750" alt="">
       <span class="tag l">3D-блокинг</span><span class="tag r">Текстуры</span>
       <input type="range" id="wipe" min="0" max="100" value="50" aria-label="Граница между 3D-блокингом и текстурами"><span class="bar" aria-hidden="true"><i></i></span>
     </div>
-    <h3 class="order">Порядок работы</h3>
-    <ol class="steps">
+        <p class="num">Подход 1</p><h3 id="w1">3D-блокинг</h3>
+        <p class="lead">Собираем анимацию в 3D и переносим на неё текстуры.</p>
+        <h4>Порядок работы</h4>
+        <ol class="steps">
       <li><b>Кастинг</b><span>ИИ-герои по вариантам или лица реальных людей, утверждаем с вами.</span></li>
       <li><b>Ассеты и костюмы</b><span>Костюмы, реквизит и свет сцены, примерка на героях.</span></li>
       <li><b>3D-блокинг анимации</b><span>Ставим камеру, ритм и позы. Правим в 3D, пока всё не сойдётся.</span></li>
       <li><b>Перенос текстур</b><span>Сначала опорные кадры на ключевых позах, потом вся сцена: люди, ткань, свет.</span></li>
       <li><b>Финал</b><span>Чистим артефакты, собираем цвет и звук, отдаём мастера.</span></li>
     </ol>
-  </section>
-
-  <section class="way dark" id="way-2" aria-labelledby="w2">
-    <div class="say"><p class="num">Подход 2 <em>Рекомендуем</em></p><h2 id="w2">Съёмка с&nbsp;актёрами</h2>
-      <p class="lead">Снимаем движение и эмоции с живыми людьми, потом перетягиваем текстуры.</p></div>
-    <button class="film wide" type="button" data-file="LAB_Perekrestok.mp4" data-loop="perekrestok" data-from="4.95" data-poster="perekrestok">
-      <span class="pic"></span><span class="cap"><b>Пример: Перекрёсток</b><span>Танец сыграли актёры, локацию и свет сделали в ИИ</span></span></button>
-    <h3 class="order">Порядок работы</h3>
-    <ol class="steps">
+      </article>
+      <article class="way dark" aria-labelledby="w2">
+        <button class="film" type="button" data-file="LAB_Perekrestok.mp4" data-loop="perekrestok" data-from="4.95" data-poster="perekrestok"> <span class="pic"></span></button>
+        <p class="num">Подход 2 <em>Рекомендуем</em></p><h3 id="w2">Съёмка с&nbsp;актёрами</h3>
+        <p class="lead">Снимаем движение и эмоции с живыми людьми, потом перетягиваем текстуры. Пример сверху: Перекрёсток.</p>
+        <h4>Порядок работы</h4>
+        <ol class="steps">
       <li><b>Кастинг</b><span>Выбираем героев и актёров, которые сыграют движение.</span></li>
       <li><b>Ассеты и костюмы</b><span>Костюмы, реквизит и свет сцены. Для съёмки готовим простые макеты костюмов.</span></li>
       <li><b>Съёмка с актёрами</b><span>Репетируем и снимаем нужные движения, контакт и эмоции. Хватит простой студии.</span></li>
       <li><b>Перенос текстур</b><span>Берём лучший дубль и меняем костюмы, фон и свет. Живая игра остаётся.</span></li>
       <li><b>Финал</b><span>Чистим артефакты, собираем цвет и звук, отдаём мастера.</span></li>
     </ol>
-    <div class="lane" data-cat="jump" aria-hidden="true"></div>
+      </article>
+    </div>
   </section>
 
   <section class="block" id="why">
@@ -111,7 +105,7 @@
 
   <section class="block" id="tests">
     <h2>Тесты</h2>
-    <div class="pair" id="testlist"></div>
+    <div class="grid" id="testlist"></div>
   </section>
 
   <section class="bye">
