@@ -3,10 +3,10 @@ import { CYCLE, L0, L1, LIGHT_DIR, STEP, bodyGeo, cat, clamp, crawl, furUniforms
 import { TRICKS, wings } from "../scene/tricks.js";
 
 /* The caterpillar on a see-through canvas over the page. It crawls along the bottom edge as the page is scrolled, left to right,
-   and moves into the elements marked data-cat when they come to the middle of the window. In `demo` it is drawn twice:
+   and moves into the elements marked data-cat while they are in the window. In `demo` it is drawn twice:
    as grey 3D blocking on the left of the border and with fur on the right. */
 const PX = 100, FOV = 16;                                                 // screen pixels in a unit of the scene
-const PLACES = { hero: { x: 0.56, size: 0.80 }, demo: { x: 0.5, size: 0.56, foot: 0.17 }, jump: { x: 0.80, size: 0.50, foot: 0.12 }, end: { x: 0.5, size: 0.80, foot: 0.05 } };
+const PLACES = { hero: { x: 0.56, size: 0.80 }, demo: { x: 0.5, size: 0.58, foot: 0.17 }, end: { x: 0.56, size: 0.86, foot: 0.05 } };
 
 export function startCat(canvas, { wipe, reduce }) {
   let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: location.hash === "#shot" }); } catch (e) { document.documentElement.classList.add("no-gl"); return; }
@@ -37,7 +37,7 @@ export function startCat(canvas, { wipe, reduce }) {
 
   /* where it stands now: a mix of the bottom lane and the nearest marked element, worked out from the scroll alone */
   function spot() {
-    const max = document.documentElement.scrollHeight - innerHeight, p = max > 0 ? clamp(scrollY / max, 0, 1) : 0, h = clamp(W * 0.05, 50, 84), half = h * 0.95, vh = innerHeight;
+    const max = document.documentElement.scrollHeight - innerHeight, p = max > 0 ? clamp(scrollY / max, 0, 1) : 0, h = clamp(W * 0.036, 40, 56), half = h * 0.95, vh = innerHeight;
     const s = { x: lerp(half + 16, W - half - 16, p), y: vh - 10, h, w: 0, name: "" };
     for (const q of places) {
       const r = q.el.getBoundingClientRect(), c = Math.abs(r.top + r.height / 2 - vh / 2) / ((vh + r.height) / 2), w = 1 - smooth(clamp((c - (q.name === "hero" ? 0.62 : 0.42)) / 0.34, 0, 1)); if (w <= s.w) continue;
