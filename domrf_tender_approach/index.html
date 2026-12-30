@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAB. Подход к анимации</title>
+<!-- opened by link only: keep it out of search engines -->
+<meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="preconnect" href="https://750e9837-3311-4d54-a903-fd8c004b6317.selstorage.ru">
+</head>
+<body>
+<header class="top"><a class="logo" href="https://labstudio.ai/">LAB</a>
+  <nav aria-label="Разделы"><a href="#cases">Кейсы</a><a href="#casting">Этапы</a><a href="#approach">Подходы</a><a href="#tests">Тесты</a></nav></header>
+
+<main>
+  <section class="hero" id="intro">
+    <h1 aria-label="Танец должен быть живым"><span><i>Танец</i></span> <span><i>должен быть</i></span> <span><i>живым</i></span></h1>
+    <p class="lead">Показываем, как мы это сделаем: кейсы, этапы работы, два подхода к анимации и тесты.</p>
+    <div class="stage" data-cat="hero"><img class="still" src="../caterpillar.webp" width="1180" height="750" alt=""></div>
+    <p class="hint">Листай вниз. Гусеница ползёт с тобой, и её можно нажать.</p>
+  </section>
+
+  <section class="block" id="cases">
+    <h2>Релевантные кейсы</h2>
+    <button class="film wide" type="button" data-file="LAB_Showreel_26_v3_text.mp4" data-loop="reel" data-poster="showreel">
+      <span class="pic"></span><span class="cap"><b>Шоурил 2026</b><span>Гусеница сделана через 3D-блокинг: сначала движение, потом текстуры</span></span></button>
+    <div class="pair">
+      <button class="film" type="button" data-file="LAB_YandexBrowser_ROLL.mp4" data-loop="roll" data-poster="yabrowser-roll">
+        <span class="pic"></span><span class="cap"><b>Яндекс Браузер, «Ролл»</b><span>Full AI. Ролик держится на мимике и взгляде</span></span></button>
+      <button class="film" type="button" data-file="LAB_YandexBrowser_Stirka.mp4" data-loop="laundry" data-poster="yabrowser-stirka">
+        <span class="pic"></span><span class="cap"><b>Яндекс Браузер, «Стирка»</b><span>Full AI. Герой идёт от растерянности к радости</span></span></button>
+    </div>
+    <p class="fact">Шесть роликов для Яндекс Браузера за три недели. Бронза G8, МИКС и Big Picture.</p>
+    <button class="film wide" type="button" data-file="LAB_Perekrestok.mp4" data-loop="perekrestok" data-poster="perekrestok">
+      <span class="pic"></span><span class="cap"><b>Перекрёсток</b><span>Гибрид ИИ. Играют и танцуют живые актёры, мир вокруг собран в ИИ</span></span></button>
+  </section>
+
+  <section class="block" id="casting">
+    <p class="num">Этап 1</p>
+    <h2>Кастинг</h2>
+    <p class="lead">Герои задают весь ролик, поэтому любой подход начинается с них.</p>
+    <div class="faces" id="faces"></div>
+    <div class="ways">
+      <div><h3>ИИ-кастинг</h3><p>Собираем лица под типаж, показываем варианты, вы выбираете. Так сделаны герои выше.</p></div>
+      <div><h3>Реальные люди</h3><p>Подбираем актёров под тот же типаж. Их лица и мимика остаются в ролике.</p></div>
+    </div>
+  </section>
+
+  <section class="block" id="assets">
+    <p class="num">Этап 2</p>
+    <h2>Ассеты и&nbsp;костюмы</h2>
+    <p class="lead">Собираем всё, что будет в сцене, и утверждаем до анимации.</p>
+    <div class="cloth"><img src="./assets/plush.webp" width="900" height="900" alt="Плюш крупным планом" loading="lazy"><img src="./assets/knit.webp" width="900" height="900" alt="Вязаный трикотаж крупным планом" loading="lazy"><img src="./assets/cord.webp" width="900" height="900" alt="Вельвет крупным планом" loading="lazy"><img src="./assets/fur.webp" width="900" height="900" alt="Белая шерсть крупным планом" loading="lazy"></div>
+    <div class="ways three">
+      <div><h3>Костюмы</h3><p>Форма, посадка на герое, ткань, швы. На каждого героя показываем варианты.</p></div>
+      <div><h3>Примерка</h3><p>Ставим утверждённое лицо в утверждённый костюм. Дальше герой не меняется.</p></div>
+      <div><h3>Сцена</h3><p>Фон, реквизит, свет и цвет. По ним собираем опорный кадр со всеми героями.</p></div>
+    </div>
+  </section>
+
+  <section class="block" id="approach">
+    <p class="num">Этап 3</p>
+    <h2>Анимация: два&nbsp;подхода</h2>
+  </section>
+
+  <section class="way" id="way-1" aria-labelledby="w1">
+    <div class="say"><p class="num">Подход 1</p><h2 id="w1">3D-блокинг</h2>
+      <p class="lead">Собираем анимацию в 3D и переносим на неё текстуры.</p></div>
+    <div class="demo stage" data-cat="demo" id="demo">
+      <img class="still" src="../caterpillar.webp" width="1180" height="750" alt="">
+      <span class="tag l">3D-блокинг</span><span class="tag r">Текстуры</span>
+      <input type="range" id="wipe" min="0" max="100" value="50" aria-label="Граница между 3D-блокингом и текстурами"><span class="bar" aria-hidden="true"><i></i></span>
+    </div>
+    <h3 class="order">Порядок работы</h3>
+    <ol class="steps">
+      <li><b>Кастинг</b><span>ИИ-герои по вариантам или лица реальных людей, утверждаем с вами.</span></li>
+      <li><b>Ассеты и костюмы</b><span>Костюмы, реквизит и свет сцены, примерка на героях.</span></li>
+      <li><b>3D-блокинг анимации</b><span>Ставим камеру, ритм и позы. Правим в 3D, пока всё не сойдётся.</span></li>
+      <li><b>Перенос текстур</b><span>Сначала опорные кадры на ключевых позах, потом вся сцена: люди, ткань, свет.</span></li>
+      <li><b>Финал</b><span>Чистим артефакты, собираем цвет и звук, отдаём мастера.</span></li>
+    </ol>
+  </section>
+
+  <section class="way dark" id="way-2" aria-labelledby="w2">
+    <div class="say"><p class="num">Подход 2 <em>Рекомендуем</em></p><h2 id="w2">Съёмка с&nbsp;актёрами</h2>
+      <p class="lead">Снимаем движение и эмоции с живыми людьми, потом перетягиваем текстуры.</p></div>
+    <button class="film wide" type="button" data-file="LAB_Perekrestok.mp4" data-loop="perekrestok" data-from="4.95" data-poster="perekrestok">
+      <span class="pic"></span><span class="cap"><b>Пример: Перекрёсток</b><span>Танец сыграли актёры, локацию и свет сделали в ИИ</span></span></button>
+    <h3 class="order">Порядок работы</h3>
+    <ol class="steps">
+      <li><b>Кастинг</b><span>Выбираем героев и актёров, которые сыграют движение.</span></li>
+      <li><b>Ассеты и костюмы</b><span>Костюмы, реквизит и свет сцены. Для съёмки готовим простые макеты костюмов.</span></li>
+      <li><b>Съёмка с актёрами</b><span>Репетируем и снимаем нужные движения, контакт и эмоции. Хватит простой студии.</span></li>
+      <li><b>Перенос текстур</b><span>Берём лучший дубль и меняем костюмы, фон и свет. Живая игра остаётся.</span></li>
+      <li><b>Финал</b><span>Чистим артефакты, собираем цвет и звук, отдаём мастера.</span></li>
+    </ol>
+    <div class="lane" data-cat="jump" aria-hidden="true"></div>
+  </section>
+
+  <section class="block" id="why">
+    <h2>Почему второй</h2>
+    <p class="big">Групповой танец держится на контакте: руки, вес, общий ритм. Это проще снять, чем придумать.</p>
+    <table><thead><tr><td></td><th scope="col">3D-блокинг</th><th scope="col">Съёмка с актёрами</th></tr></thead><tbody>
+      <tr><th scope="row">Эмоции</th><td data-h="3D-блокинг">Ставим вручную</td><td data-h="Съёмка">Играют актёры</td></tr>
+      <tr><th scope="row">Контакт и вес</th><td data-h="3D-блокинг">Настраиваем в 3D</td><td data-h="Съёмка">Уже есть в кадре</td></tr>
+      <tr><th scope="row">Камера</th><td data-h="3D-блокинг">Меняем в любой момент</td><td data-h="Съёмка">Выбираем на съёмке</td></tr>
+      <tr><th scope="row">Правки танца</th><td data-h="3D-блокинг">Без пересъёмки</td><td data-h="Съёмка">Лучше решить на репетиции</td></tr>
+      <tr><th scope="row">Что нужно для старта</th><td data-h="3D-блокинг">Согласованные герои</td><td data-h="Съёмка">Актёры и съёмочный день</td></tr>
+    </tbody></table>
+  </section>
+
+  <section class="block" id="tests">
+    <h2>Тесты</h2>
+    <div class="pair" id="testlist"></div>
+  </section>
+
+  <section class="bye">
+    <h2>Давайте делать крутые проекты!</h2>
+    <a href="mailto:hello@labstudio.ai">hello@labstudio.ai</a>
+    <div class="stage" data-cat="end"><img class="still" src="../caterpillar.webp" width="1180" height="750" alt=""></div>
+  </section>
+</main>
+
+<canvas id="cat" aria-hidden="true"></canvas>
+<dialog id="player" aria-label="Ролик"><form method="dialog"><span id="ptitle"></span><button>Закрыть</button></form><video id="pvideo" controls playsinline></video></dialog>
+<script type="module" src="/src/approach/main.js"></script>
+</body>
+</html>
