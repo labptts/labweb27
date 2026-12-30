@@ -1,6 +1,6 @@
 import "@fontsource-variable/inter-tight";
 import "./styles.css";
-import { LIVE, TRACK, CARDS, DIRECTORS } from "./content.js";
+import { TESTS, TRACK, CARDS, DIRECTORS } from "./content.js";
 import { unlock, load } from "./vault.js";
 import { startCat } from "./cat.js";
 
@@ -14,7 +14,7 @@ for (const a of document.querySelectorAll('.top a[href^="#"]')) a.addEventListen
 $("faces").append(...[["papa", "Папа"], ["mama", "Мама"], ["daughter", "Дочь"], ["son", "Сын"]].flatMap(([file, name]) => [1, 2].map(n =>
   make("figure", {}, make("img", { src: `./casting/${file}-${n}.webp`, alt: "", loading: "lazy", width: 720, height: 962 }), make("figcaption", { textContent: `${name} ${n}` })))));
 
-$("dirlist").append(...DIRECTORS.map(([name, why, url]) => make("a", { href: url, target: "_blank", rel: "noopener" }, make("b", { textContent: name }), make("span", { textContent: why }))));
+$("dirlist").append(...DIRECTORS.map(d => make("a", { href: d.url, target: "_blank", rel: "noopener" }, make("b", {}, d.name, ...(d.pick ? [make("i", { textContent: "Наша рекомендация" })] : [])), make("em", { textContent: d.together }), make("span", { textContent: d.why }), make("u", { textContent: d.label }))));
 
 /* films: a light silent loop plays while it is on screen, a click opens the whole film with sound */
 const seen = new IntersectionObserver(list => { for (const { target: v, isIntersecting: on } of list) { if (on) { v.preload = "auto"; v.play().catch(() => {}); } else v.pause(); } }, { threshold: 0.2 });
@@ -29,28 +29,23 @@ function film(b) {
   return b;
 }
 for (const b of document.querySelectorAll(".film")) film(b);
-const testFilm = (title, note, src, poster) => { const b = make("button", { className: "film", type: "button" }, make("span", { className: "pic" }, make("span", { className: "tag l", textContent: title })), make("span", { className: "cap" }, make("b", { textContent: title, hidden: true }), make("span", { textContent: note }))); b.dataset.src = src; if (poster) b.dataset.poster = poster; return film(b); };
-const soon = (title, note) => make("div", { className: "film" }, make("div", { className: "soon" }, make("span", { className: "tag l", textContent: title }), make("b", { textContent: "Видео скоро" })), make("span", { className: "cap" }, make("span", { textContent: note })));
+const testFilm = (t, src, poster) => { const b = make("button", { className: "film", type: "button" }, make("span", { className: "pic" }, make("span", { className: "tag l", textContent: t.tag })), make("span", { className: "cap" }, make("b", { textContent: t.tag, hidden: true }), make("span", { textContent: t.note }))); b.dataset.src = src; b.dataset.poster = poster; return film(b); };
 
-/* second test: a real dance with everything around it replaced */
-const LIVE_NOTE = "Сняли, как девочка танцует на белом фоне, и заменили её, одежду и фон. Движения сохранились, ракурсов стало больше.";
-$("testlive").append(LIVE ? testFilm("Тест под вашу задачу", LIVE_NOTE, "./media/" + LIVE) : soon("Тест под вашу задачу", LIVE_NOTE));
-
-/* closed part: hero cards and the first test open with the code from the link, or typed by hand */
+/* closed part: hero cards and tests open with the code from the link, or typed by hand */
 const store = { get: () => { try { return sessionStorage.getItem("k"); } catch { return null; } }, set: v => { try { sessionStorage.setItem("k", v); } catch {} } };
-const AI_NOTE = "Девять секунд одной генерацией, четыре плана под трек. Пока это черновик в низком разрешении, до чистки и цвета.";
 async function openAll(code) {
   await unlock(code); const first = await load(CARDS[0][0], "image/webp"); store.set(code);
   const urls = [first, ...await Promise.all(CARDS.slice(1).map(([f]) => load(f, "image/webp")))];
   $("cardlist").replaceChildren(...CARDS.map(([, name], i) => make("figure", {}, make("img", { src: urls[i], alt: `${name} в костюме`, width: 760, height: 1016 }), make("figcaption", { textContent: name }))));
-  const [poster, video] = await Promise.all([load("poster", "image/webp"), load("test", "video/mp4")]);
-  $("testai").replaceChildren(testFilm("Тест под вашу задачу", AI_NOTE, video, poster));
+  /* the light preview first, the full film replaces it for the player as soon as it is here */
+  const films = await Promise.all(TESTS.map(async t => { const b = testFilm(t, ...await Promise.all([load(t.file + "-s", "video/mp4"), load(t.file + "-p", "image/webp")])); $(t.box).replaceChildren(b); return [b, t.file]; }));
+  for (const [b, file] of films) load(file, "video/mp4").then(url => { b.dataset.src = url; }, () => {});
 }
 function lock(text) {
   const input = make("input", { type: "text", autocomplete: "off", spellcheck: false, placeholder: "Код из письма", ariaLabel: "Код доступа" }), err = make("p", { className: "err", role: "alert" }), btn = make("button", { type: "submit", textContent: "Открыть" }), f = make("form", { className: "lock" }, make("b", { textContent: text }), make("div", {}, input, btn), err);
   f.addEventListener("submit", e => { e.preventDefault(); btn.disabled = true; err.textContent = ""; openAll(input.value).catch(() => { btn.disabled = false; err.textContent = "Код не подошёл. Проверьте его в письме."; }); }); return f;
 }
-$("cardlist").append(lock("Карточки героев открываются по коду")); $("testai").append(lock("Тест открывается по коду"));
+$("cardlist").append(lock("Карточки героев открываются по коду")); for (const t of TESTS) $(t.box).append(lock("Тест открывается по коду"));
 const code = new URLSearchParams(location.hash.slice(1)).get("k") || store.get(); if (code) openAll(code).catch(() => {});
 
 $("player").addEventListener("close", () => { const p = $("pvideo"); p.pause(); p.removeAttribute("src"); p.load(); });
